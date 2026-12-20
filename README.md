@@ -33,11 +33,23 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 **To win over a prisoner:**
 
-1. Put them in one of your own cages.
-2. Keep them fed and their wounds treated. Right-click them with one of your people selected and pick **Feed**.
-3. The same menu shows their **Loyalty** and **Despair**. When either reaches 100%, it says **Recruit**. Click it and they join the squad of whoever you had selected.
+**1.** Put them in one of your own cages.
 
-<!-- screenshot: images/prisoner.png (the right-click menu on a caged prisoner with Feed and the Loyalty row) -->
+**2.** Keep them fed. Select one of your people, right-click the prisoner and pick **Feed**. If that person has no food on them, they fetch the cheapest food from your storage first.
+
+![Feed in the right-click menu](images/rc_1_feed.png)
+
+**3.** Treat their wounds too (bandage, splint). It speeds things up.
+
+**4.** The same menu shows their **Loyalty** and **Despair**. When either reaches 100%, this row turns into **Recruit**. Click it and they join the squad of whoever you had selected.
+
+![Loyalty and Despair in the right-click menu](images/rc_2_loyalty.png)
+
+You can also **Talk To** them. The **[Recruit]** reply shows how far along they are, and lets them join once they're ready.
+
+![The Recruit reply when talking to a prisoner](images/rc_3_talk.png)
+
+**To let someone look after prisoners for you:** open one of your people's character panel and click the **Jailer** line to turn it on. See [Jailers](#jailers).
 
 ## Hiring
 
@@ -71,7 +83,19 @@ Prisoners in your own cages build **Loyalty** while you look after them.
 
 A weak prisoner you look after joins in about 3 days. An elite one takes 5 or more.
 
-**Feed** gives them the cheapest food the selected person carries, in their inventory or backpack. They eat it on the spot. If the feeder has no food, they say so.
+**Feed** gives them the cheapest food the selected person carries, in their inventory or backpack. If they carry none, they walk to your nearest storage with food, take the cheapest one, walk back and feed the prisoner. Storage set to Forbidden for taking is skipped. Giving them another order on the way cancels it.
+
+## Jailers
+
+Turn on **Jailer** in a person's character panel and they look after the prisoners in your cages by themselves:
+
+- A prisoner whose hunger drops under 50% gets fed. The food comes from the jailer's own bag, or the cheapest in storage.
+- A hurt prisoner gets bandaged. The jailer takes a first aid kit from storage if they don't carry one.
+- Feeding and treating give the usual Loyalty bonuses.
+
+Want to break someone instead? Right-click them and pick **Jailers: don't feed**. Jailers leave that prisoner hungry but still treat their wounds. Pick **Jailers: feed again** to undo it.
+
+A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
 
 ## Breaking them
 
@@ -86,9 +110,18 @@ Starving them drains loyalty too, so pick one path. Watch their health: starvati
 
 Every number above is a slider on the Settings screen's **Mods** page: hire base price, price per member, fighter price curve, loyalty per hour, feed bonus, heal bonus and despair per hour.
 
+For jailers:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Jailers feed below | 50% | Hunger under which a jailer brings food. 50% is where loyalty starts growing. |
+| Jailers treat wounds | On | Jailers also bandage hurt prisoners. |
+| Jailers recruit at 100% | Off | A jailer recruits a prisoner by themselves as soon as Loyalty or Despair is full. |
+| Jailer range | 2500 | How far from a cage a jailer still looks after it. |
+
 ## Good to know
 
-- The game only opens a conversation with a caged prisoner when it wants to. That's why recruiting a prisoner lives in the right-click menu. Their talk option still works when the game does let you talk.
+- Recruiting works both from the right-click menu and from **Talk To**.
 - Some lines, like "Bastards, the lot of you.", are the game's own replies from hostile people, not the mod.
 - When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason goes to Meitou's `log.txt`.
 - If every squad is full when a prisoner joins, they still leave the cage but don't join. Make room first.
