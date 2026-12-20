@@ -3,3 +3,4 @@ obj/
 debug.txt
 *.user
 .vs/
+out/
