@@ -49,8 +49,8 @@ $lines = @(
 )
 # Title and description go up when the item is made, or with -Describe. Square brackets outside BBCode tags confuse SteamCMD's parser
 if ($id -eq "0" -or $Describe) {
-    $lines += "  `"title`" $(Quote (Get-Content workshop-title.txt -Raw).Trim())"
-    $lines += "  `"description`" $(Quote (Get-Content workshop-description.txt -Raw).Trim())"
+    $lines += "  `"title`" $(Quote (Get-Content workshop-title.txt -Raw -Encoding UTF8).Trim())"
+    $lines += "  `"description`" $(Quote (Get-Content workshop-description.txt -Raw -Encoding UTF8).Trim())"
 }
 if ($id -eq "0") { $lines += "  `"visibility`" `"$(if ($Public) { 0 } else { 2 })`"" }
 elseif ($Public) { $lines += '  "visibility" "0"' }

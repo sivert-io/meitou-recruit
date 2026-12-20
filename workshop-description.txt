@@ -1,17 +1,17 @@
-Grow your faction three ways: hire anyone for a steep price, win over the prisoners you treat well, or starve them until they break.
+Three new ways to grow your faction: pay people to join, win over prisoners, or break them.
 
-[b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1. Start with Play, not Continue, the first time.
+[b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1. The first time, start with Play, not Continue.
 
 [h2]Hire anyone[/h2]
-Talk to any human who isn't hostile and pick the new reply, "Join me. I'll pay you X cats." The price climbs with how good a fighter they are and how big your faction is. Animals can't be bought.
+Talk to any human who isn't hostile and pick “Join me. I'll pay you X cats.” Better fighters cost more, and so does a bigger faction. Animals can't be hired.
 
 [h2]Win over prisoners[/h2]
-Keep a prisoner in your own cage fed and treated, and their Loyalty rises. Right-click them with someone selected to Feed them the cheapest food that person carries. At 100%, the same menu says Recruit.
+Keep a prisoner in your cage fed and treated, and their Loyalty goes up. Right-click them with someone selected and pick Feed to give them the cheapest food that person carries. At 100%, the same menu says Recruit.
 
 [h2]Or break them[/h2]
-Let them starve and Despair rises instead. At 100% they're broken and will join. Watch their health: starvation can kill.
+Let them starve and Despair goes up instead. At 100% they join. Watch their health: starving can kill them.
 
-Every number is a slider in Settings > Mods.
+Every number can be changed in Settings > Mods.
 
-Source, full guide and issues: https://github.com/sivert-io/meitou-recruit
-An unofficial community mod. The Meitou team didn't make it and doesn't endorse it.
+Source and full guide: https://github.com/sivert-io/meitou-recruit
+Unofficial. The Meitou team didn't make it and doesn't endorse it.
