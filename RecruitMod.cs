@@ -1,0 +1,83 @@
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Game.Ui;
+using Meitou.Modding;
+using Meitou.Simulation;
+
+namespace Recruit;
+
+// Recruit: two ways to grow your faction past the usual recruits.
+// - Hire: talk to any human NPC who isn't hostile and pay a steep price, higher for strong fighters and for every member you already have.
+//   Animals can't be bought.
+// - Win over: prisoners in your own cages build loyalty while they're kept fed and unhurt, faster when you feed them (right-click, Feed) and
+//   treat their wounds yourself. At full loyalty, talk to them and invite them to join.
+// - Break: or let them go hungry. Starving prisoners lose hope; once broken they beg to be let out and will swear themselves to you.
+public sealed class RecruitMod : IMod
+{
+    internal static readonly RecruitSettings Settings = new();
+
+    public void Initialize(ModContext context)
+    {
+        context.AddSettings(Settings);
+        context.RegisterCommand("recruit.hire", new HireCodec());
+        context.RegisterCommand("recruit.feed", new FeedCodec());
+        context.RegisterCommand("recruit.invite", new InviteCodec());
+        context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
+            build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
+            SystemAnchor.End);
+        context.AddFrame(frame => RecruitUi.Snapshot = frame.Snapshot);
+        context.AddUi(new RecruitUi());
+    }
+}
+
+// The sliders on the Settings screen's Mods page
+public sealed class RecruitSettings
+{
+    [Setting("Hire base price", Hint = "Cats for the weakest recruit in an empty faction", Min = 1000, Max = 200000, Step = 1000)]
+    public int BasePrice { get; set; } = 20000;
+
+    [Setting("Price per member (%)", Hint = "Each member you already have adds this much to every hire's price", Min = 0, Max = 50, Step = 1)]
+    public int PerMemberPercent { get; set; } = 10;
+
+    [Setting("Fighter price curve", Hint = "Higher makes strong fighters cost much more", Min = 0.5, Max = 4, Step = 0.25)]
+    public double FighterCurve { get; set; } = 2;
+
+    [Setting("Loyalty per hour (%)", Hint = "Loyalty a well-kept prisoner gains each game hour, before the fighter slowdown", Min = 0.1, Max = 10,
+        Step = 0.1)]
+    public double LoyaltyPerHour { get; set; } = 1.5;
+
+    [Setting("Feed bonus (%)", Hint = "Loyalty for feeding a prisoner yourself (once every 6 game hours)", Min = 0, Max = 30, Step = 1)]
+    public int FeedBonus { get; set; } = 6;
+
+    [Setting("Heal bonus (%)", Hint = "Loyalty for treating a prisoner's wounds (once every 4 game hours)", Min = 0, Max = 30, Step = 1)]
+    public int HealBonus { get; set; } = 5;
+
+    [Setting("Despair per hour (%)", Hint = "How fast a starving prisoner breaks each game hour, before the fighter slowdown", Min = 0.5, Max = 20,
+        Step = 0.5)]
+    public double DespairPerHour { get; set; } = 4;
+}
+
+// What the interface and the simulation both work out the same way
+static class Rules
+{
+    // Kenshi's own "combat level": the mean of the best attack, the best defence and the best of dexterity and strength
+    public static float CombatLevel(Func<StatsEnumerated, float> skill) =>
+        (MathF.Max(skill(StatsEnumerated.MartialArts), skill(StatsEnumerated.MeleeAttack))
+         + MathF.Max(skill(StatsEnumerated.Dodge), skill(StatsEnumerated.MeleeDefence))
+         + MathF.Max(skill(StatsEnumerated.Dexterity), skill(StatsEnumerated.Strength))) / 3;
+
+    public static float CombatLevel(IReadOnlyList<float> stored) =>
+        CombatLevel(stat => (int)stat < stored.Count ? stored[(int)stat] : 0);
+
+    // Base price, times (1 + level/15)^curve, times (1 + members x per-member %), rounded to 100 cats
+    public static long Price(float combatLevel, int factionHeads)
+    {
+        var s = RecruitMod.Settings;
+        double fighter = Math.Pow(1 + Math.Max(0, combatLevel) / 15.0, s.FighterCurve);
+        double crowd = 1 + Math.Max(0, factionHeads) * s.PerMemberPercent / 100.0;
+        double price = s.BasePrice * fighter * crowd;
+        return (long)Math.Round(price / 100) * 100;
+    }
+
+    // Strong fighters come round slower: half speed at combat level 40
+    public static double LoyaltySpeed(float combatLevel) => 1 / (1 + Math.Max(0, combatLevel) / 40.0);
+}

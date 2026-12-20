@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Recruit</AssemblyName>
+    <RootNamespace>Recruit</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Match the installed game's version -->
+    <PackageReference Include="Meitou.References" Version="0.39.0" />
+  </ItemGroup>
+</Project>
