@@ -1,59 +1,89 @@
 # Meitou Recruit
 
-An unofficial community code mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. Not made or endorsed by the Meitou team.
+Grow your faction three ways: hire anyone for a steep price, win over the prisoners you treat well, or starve them until they break.
 
-Two ways to grow your faction.
+<!-- screenshot: images/hire.png (a conversation with the "[Recruit] Join me. I'll pay you X cats." reply) -->
 
-## Hire anyone (for a price)
+| | |
+|---|---|
+| **Tested on** | Meitou 0.39.1 (code-mod API 10) |
+| **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
-Talk to any human NPC who isn't hostile to you. A new reply shows up: **"[Recruit] Join me. I'll pay you X cats."** If you can't afford it, the
-line shows the price and how much you have. Animals can't be bought.
+An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
 
-Price = base x (1 + combat level / 15)^curve x (1 + members x per-member %), rounded to 100 cats. With the defaults (20,000 base, curve 2,
-10 % per member):
+## Install
+
+1. Build it with `.\build.ps1` (needs the .NET 11 SDK). It copies the mod to Kenshi's `mods\Recruit`.
+2. Enable **Recruit** in the Meitou launcher's mod list.
+3. Start with **Play** and load your save. **Continue** loads the mods the save was made with, so a newly enabled mod won't load.
+
+## How to use it
+
+**To hire someone:** talk to any human who isn't hostile to you. Pick **"[Recruit] Join me. I'll pay you X cats."** If you can't afford it, the reply shows the price and what you have.
+
+**To win over a prisoner:**
+
+1. Put them in one of your own cages.
+2. Keep them fed and their wounds treated. Right-click them with one of your people selected and pick **Feed**.
+3. The same menu shows their **Loyalty** and **Despair**. When either reaches 100%, it says **Recruit**. Click it and they join the squad of whoever you had selected.
+
+<!-- screenshot: images/prisoner.png (the right-click menu on a caged prisoner with Feed and the Loyalty row) -->
+
+## Hiring
+
+Animals can't be bought. Everyone else has a price, and it climbs with how good a fighter they are and how big your faction already is.
 
 | Recruit | Empty faction | 10 members | 20 members |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | Weak drifter (level 5) | ~36k | ~71k | ~107k |
 | Decent fighter (level 25) | ~142k | ~284k | ~427k |
 | Elite (level 50) | ~376k | ~751k | ~1.1M |
 
-## Win over prisoners
+Those are the defaults: 20,000 base, curve 2, 10% per member.
 
-Prisoners in **your own** cages get a **Loyalty** line on their character panel.
+<details>
+<summary><b>The price formula</b></summary>
 
-- Each game hour they're fed (hunger 1.5+) and unhurt (worst wound at half health or better) they gain 1.5 %, slower for strong fighters
-  (half speed at combat level 40).
-- Starving or badly hurt, they lose 3 % an hour.
-- **Feed** (right-click the caged prisoner with one of your people selected) gives them the cheapest food that character carries, in their inventory or their backpack. They eat it on the spot, so it doesn't go into their inventory. If the feeder has no food, they say so. The loyalty bonus counts once every 6 game hours.
-- Treating their wounds yourself (bandage, splint): +5 %, once every 4 game hours.
-- The same right-click menu shows their loyalty and despair. Once either is at 100 %, it shows **Recruit** instead, so you don't need to wait for the game to let you talk.
-- At 100 %, talk to them: **"[Recruit] You've been treated well here. Join us."** They leave the cage and join the squad you talked from.
+Price = base × (1 + combat level / 15)<sup>curve</sup> × (1 + members × per-member %), rounded to 100 cats.
 
-That's about 3 days for a weak prisoner you look after, and 5+ for an elite one.
+</details>
 
-All numbers are sliders on the Settings screen's Mods page.
+## Winning prisoners over
 
-## Or break them
+Prisoners in your own cages build **Loyalty** while you look after them.
 
-Let a caged prisoner go hungry and a **Despair** bar appears on their panel. It rises every hour they're starving, faster if they're also badly hurt and slower for hardened fighters. Feeding them brings it back down.
+| What happens | Loyalty |
+|---|---|
+| Each game hour fed (hunger 1.5+) and unhurt (worst wound at half health or better) | +1.5%, half speed for a combat level 40 fighter |
+| Each game hour starving or badly hurt | −3% |
+| **Feed** them yourself | +6%, once every 6 game hours |
+| Treat their wounds yourself (bandage, splint) | +5%, once every 4 game hours |
+
+A weak prisoner you look after joins in about 3 days. An elite one takes 5 or more.
+
+**Feed** gives them the cheapest food the selected person carries, in their inventory or backpack. They eat it on the spot. If the feeder has no food, they say so.
+
+## Breaking them
+
+Let a caged prisoner go hungry and a **Despair** bar shows up on their panel. It rises every hour they starve, faster if they're also badly hurt, slower for hardened fighters. Feeding them brings it down.
 
 - At 50% they mutter about the hunger.
-- At 100% they're broken. They beg to be let out every few hours, and a new talk option appears: "Swear yourself to me, and you'll eat." Pick it and they join.
+- At 100% they're broken. They beg to be let out every few hours, and they'll join if you recruit them.
 
-Starving them also drains loyalty, so pick one path. Watch their health: starvation can kill. Set the speed with **Despair per hour** in Settings > Mods.
+Starving them drains loyalty too, so pick one path. Watch their health: starvation can kill.
 
-## Build and install
+## Settings
 
-Needs the .NET 11 SDK. `.\build.ps1` builds and copies the mod to Kenshi's `mods\Recruit`. Enable **Recruit** in the launcher, then start with
-**Play** and load your save. **Continue** loads a save with the mods it was saved with and skips newly enabled ones.
+Every number above is a slider on the Settings screen's **Mods** page: hire base price, price per member, fighter price curve, loyalty per hour, feed bonus, heal bonus and despair per hour.
 
-## Known limits
+## Good to know
 
-- When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason is written to Meitou's `log.txt`.
-- If every squad is full when a won-over prisoner says yes, they still leave the cage but don't join. Make room first.
-- Meitou's `JoinPlayerSquad` applies the game's squad and faction size limits. The 256 Squad Limit mod raises them.
+- The game only opens a conversation with a caged prisoner when it wants to. That's why recruiting a prisoner lives in the right-click menu. Their talk option still works when the game does let you talk.
+- Some lines, like "Bastards, the lot of you.", are the game's own replies from hostile people, not the mod.
+- When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason goes to Meitou's `log.txt`.
+- If every squad is full when a prisoner joins, they still leave the cage but don't join. Make room first.
+- The game's squad and faction size limits apply. The 256 Squad Limit mod raises them.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): free to use, share and change for any noncommercial purpose. Commercial use isn't allowed.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
