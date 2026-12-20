@@ -1,4 +1,4 @@
-# Builds the mod and uploads it to the Steam Workshop with SteamCMD. The first run creates the Workshop item and saves its id in workshop-id.txt
+# Builds the mod and uploads it to the Steam Workshop with SteamCMD. The first run creates the Workshop item and saves its id in workshop\id.txt
 # (commit that file); every run after updates the same item. You sign in to Steam in this window when SteamCMD asks; nothing is stored here.
 #
 #   .\publish.ps1 -User yoursteamname -Note "What changed"
@@ -10,13 +10,13 @@ param(
     [Parameter(Mandatory)][string]$User,
     [string]$Note = "",
     [switch]$Public,
-    [switch]$Describe,   # also send workshop-title.txt and workshop-description.txt to an existing item
+    [switch]$Describe,   # also send workshop\title.txt and workshop\description.txt to an existing item
     [string]$SteamCmd = $(if ($env:STEAMCMD) { $env:STEAMCMD } else { "C:\steamcmd\steamcmd.exe" })
 )
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-$mod = (Get-ChildItem *.csproj | Select-Object -First 1).BaseName
+$mod = (Get-ChildItem src\*.csproj | Select-Object -First 1).BaseName
 $kenshi = 233860
 
 if (-not (Test-Path $SteamCmd)) {
@@ -25,17 +25,17 @@ if (-not (Test-Path $SteamCmd)) {
     exit 1
 }
 
-dotnet build -c Release
+dotnet build src -c Release
 if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit $LASTEXITCODE }
 
 # The folder that goes up: what Kenshi's mods\<mod> folder holds
 $stage = Join-Path $PSScriptRoot "out\workshop\$mod"
 Remove-Item -Recurse -Force (Join-Path $PSScriptRoot "out\workshop") -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
-Copy-Item "bin\Release\net11.0\$mod.dll", "meitou.json", "$mod.mod", "LICENSE.md" $stage
+Copy-Item "src\bin\Release\net11.0\$mod.dll", "mod\meitou.json", "mod\$mod.mod", "LICENSE.md" $stage
 
-$id = if (Test-Path workshop-id.txt) { (Get-Content workshop-id.txt -Raw).Trim() } else { "0" }
-$preview = Join-Path $PSScriptRoot "images\preview.png"
+$id = if (Test-Path workshop\id.txt) { (Get-Content workshop\id.txt -Raw).Trim() } else { "0" }
+$preview = Join-Path $PSScriptRoot "workshop\preview.png"
 $vdfPath = Join-Path $PSScriptRoot "out\workshop\item.vdf"
 # .NET -replace takes the replacement literally: one backslash in becomes two, a quote becomes \"
 function Quote([string]$s) { '"' + ($s -replace '\\', '\\' -replace '"', '\"') + '"' }
@@ -49,8 +49,8 @@ $lines = @(
 )
 # Title and description go up when the item is made, or with -Describe. Square brackets outside BBCode tags confuse SteamCMD's parser
 if ($id -eq "0" -or $Describe) {
-    $lines += "  `"title`" $(Quote (Get-Content workshop-title.txt -Raw -Encoding UTF8).Trim())"
-    $lines += "  `"description`" $(Quote (Get-Content workshop-description.txt -Raw -Encoding UTF8).Trim())"
+    $lines += "  `"title`" $(Quote (Get-Content workshop\title.txt -Raw -Encoding UTF8).Trim())"
+    $lines += "  `"description`" $(Quote (Get-Content workshop\description.txt -Raw -Encoding UTF8).Trim())"
 }
 if ($id -eq "0") { $lines += "  `"visibility`" `"$(if ($Public) { 0 } else { 2 })`"" }
 elseif ($Public) { $lines += '  "visibility" "0"' }
@@ -64,7 +64,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "SteamCMD failed (exit $LASTEXITCODE)" -Fo
 # SteamCMD writes the new item's id back into the vdf
 $made = Select-String -Path $vdfPath -Pattern '"publishedfileid"\s+"(\d+)"' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -First 1
 if ($made -and $made -ne "0") {
-    Set-Content workshop-id.txt $made -NoNewline
+    Set-Content workshop\id.txt $made -NoNewline
     Write-Host "Uploaded: https://steamcommunity.com/sharedfiles/filedetails/?id=$made" -ForegroundColor Green
 } else {
     Write-Host "SteamCMD finished, but no item id came back. Check its output above." -ForegroundColor Yellow
