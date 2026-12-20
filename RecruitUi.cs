@@ -37,7 +37,7 @@ sealed class RecruitUi : IUiExtension
                 })];
             }
             if (loyalty < 100)   // not ready: show how far along they are, so the talk doesn't look broken
-                return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%, despair {despair:0}% (either at 100%).", () => { })];
+                return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%, despair {despair:0}% (either at 100%).", context.Leave)];
             return [new UiDialogueReply("[Recruit] You've been treated well here. Join us.", () =>
             {
                 context.Enqueue(new InviteCommand(npc.Id, player.Id) { Tick = context.Tick });

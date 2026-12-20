@@ -1,8 +1,12 @@
+using System.Numerics;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Items;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 
 namespace Recruit;
@@ -38,6 +42,21 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         new Dictionary<ulong, (float Loyalty, float Despair)>();
 
     readonly Dictionary<ulong, Prisoner> _prisoners = [];
+
+    // A feeder with no food walks to the nearest store of the player's that holds some, takes the cheapest unit, then walks to the cage and
+    // feeds the prisoner. Not saved: a load drops errands in progress
+    sealed class Errand
+    {
+        public CharacterId Prisoner;
+        public string Store = "";
+        public bool AtCage;          // false: walking to the store, true: walking back with the food
+        public OrderEntry? Order;    // the move we gave; any other order in front means the player took over
+        public double Started;
+    }
+    readonly Dictionary<CharacterId, Errand> _errands = [];
+    const float StoreReach = 120;    // flat distance from a store's centre (big buildings) or a container
+    const float CageReach = 80;
+    const double ErrandHours = 6;    // give up on an errand that takes longer than this
     double _lastHour = double.NaN;
 
     public void Ready(World world, bool fromSave)
@@ -50,6 +69,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     // badly hurt. Prisoners no longer in the player's cages are forgotten
     public void SlowWorld(World world)
     {
+        if (_errands.Count > 0) StepErrands(world);
         if (double.IsNaN(_lastHour)) _lastHour = world.GameHours;
         double hours = world.GameHours - _lastHour;
         if (hours < 1) return;
@@ -151,38 +171,164 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
     void Feed(World world, FeedCommand command)
     {
-        if (Cold(world, command.Feeder) is not { IsPlayer: true, Inventory: { } bag }) return;
-        if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } prisonerCold) return;
+        if (Cold(world, command.Feeder) is not { IsPlayer: true, Inventory: not null }) return;
+        if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0, Medical: not null } prisonerCold) return;
         if (!InPlayerCage(world, prisonerCold)) return;
+        _errands.Remove(command.Feeder);
 
-        // The cheapest food the feeder carries (by the market's base value), so the good food stays for your own people
+        if (FeedFromBag(world, command.Feeder, command.Prisoner)) return;
+        StartErrand(world, command.Feeder, command.Prisoner);
+    }
+
+    // The cheapest food the feeder carries (by the market's base value), so the good food stays for your own people. Their own inventory and
+    // the backpack they wear both count. False when they carry none
+    bool FeedFromBag(World world, CharacterId feeder, CharacterId prisonerId)
+    {
+        if (Cold(world, feeder) is not { Inventory: { } bag }) return false;
+        if (Cold(world, prisonerId) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med }) return false;
+
         var market = trade?.Market(world);
-        // Their own inventory and the backpack they wear both count
         var pack = bag.Backpack?.Contents;
         var (from, food) = bag.Items.Select(item => (Bag: bag, Item: item))
             .Concat(pack is null ? [] : pack.Items.Select(item => (Bag: pack, Item: item)))
-            .Where(x => x.Item.ItemFunction == 3 && x.Item.Quantity > 0)
+            .Where(x => x.Item.IsFood && x.Item.Quantity > 0)
             .OrderBy(x => market?.BaseValue(x.Item) ?? 0)
             .ThenBy(x => x.Item.Name, StringComparer.Ordinal)
             .FirstOrDefault();
-        if (food is null || from is null)
-        {
-            Say(world, command.Feeder, "I've got no food on me.", onlyWhenFree: false);
-            return;
-        }
+        if (food is null || from is null) return false;
         from.RemoveOne(food);
+        world.Machines.Touch();
 
         med.Hunger = MathF.Min(3, med.Hunger + 1);
         med.Fed = MathF.Max(med.Fed, 0.5f);
 
-        var prisoner = Get(world.LastingIds.GetOrGive(command.Prisoner).Value);
+        var prisoner = Get(world.LastingIds.GetOrGive(prisonerId).Value);
         if (world.GameHours - prisoner.LastFed >= FeedCooldownHours)
         {
             prisoner.LastFed = world.GameHours;
             prisoner.Loyalty = Math.Clamp(prisoner.Loyalty + RecruitMod.Settings.FeedBonus, 0, 100);
         }
         Publish();
+        return true;
     }
+
+    void StartErrand(World world, CharacterId feeder, CharacterId prisoner)
+    {
+        if (FindStore(world, feeder) is not { } store)
+        {
+            Say(world, feeder, "There's no food in storage.", onlyWhenFree: false);
+            return;
+        }
+        var errand = new Errand { Prisoner = prisoner, Store = store.Id, Started = world.GameHours };
+        if (!Walk(world, feeder, store.Position, errand)) return;
+        _errands[feeder] = errand;
+        Say(world, feeder, "I'll get some food.", onlyWhenFree: false);
+    }
+
+    // The player's store holding food that the storage levels rank highest, then the nearest: machine storages, then unlocked containers
+    (string Id, Vector3 Position)? FindStore(World world, CharacterId who)
+    {
+        if (Where(world, who) is not { } here) return null;
+        int faction = world.Player.Faction;
+        (string Id, Vector3 Position)? best = null;
+        var bestRank = StoragePriority.Forbidden;
+        float bestD = float.MaxValue;
+
+        void Consider(string id, Vector3 at, Inventory stock)
+        {
+            if (!stock.Items.Any(i => i.IsFood && i.Quantity > 0)) return;
+            var rank = world.StorageRank(who, id, StorageUse.Take, null);
+            if (rank == StoragePriority.Forbidden) return;
+            float d = Flat(here, at);
+            if (rank > bestRank || rank == bestRank && d < bestD) (best, bestRank, bestD) = ((id, at), rank, d);
+        }
+
+        foreach (var m in world.Machines.All)
+        {
+            if (m.Storage is { } s && world.Buildings.Find(m.Site) is { Complete: true } site && site.Owner == faction) Consider(m.Site, site.Position, s);
+        }
+        foreach (var f in world.Fixtures.All)
+        {
+            if (f.Owner == faction && f.Contents is { } c && f.Lock is not { EffectivelyLocked: true }) Consider(f.Id, f.Position, c);
+        }
+        return best;
+    }
+
+    Inventory? StoreStock(World world, string id) =>
+        world.Machines.All.FirstOrDefault(m => m.Site == id)?.Storage ?? world.Fixtures.All.FirstOrDefault(f => f.Id == id)?.Contents;
+
+    Vector3? StorePosition(World world, string id) =>
+        world.Buildings.Find(id)?.Position ?? world.Fixtures.All.FirstOrDefault(f => f.Id == id)?.Position;
+
+    // Each tick: an errand whose move is still in front waits; one whose move is gone has arrived (or failed, when out of reach); one with
+    // another order in front was taken over by the player
+    void StepErrands(World world)
+    {
+        foreach (var (feeder, errand) in _errands.ToList())
+        {
+            if (Cold(world, feeder) is not { IsPlayer: true, DiedTick: < 0 } cold || world.GameHours - errand.Started > ErrandHours
+                    || Cold(world, errand.Prisoner) is not { IsImprisoned: true, DiedTick: < 0 } prisonerCold || !InPlayerCage(world, prisonerCold))
+            {
+                _errands.Remove(feeder);
+                continue;
+            }
+            var front = cold.OrderQueue.Front;
+            if (front is not null && ReferenceEquals(front, errand.Order)) continue;
+            if (front is not null)
+            {
+                _errands.Remove(feeder);
+                continue;
+            }
+            if (Where(world, feeder) is not { } here) continue;
+
+            if (!errand.AtCage)
+            {
+                if (StorePosition(world, errand.Store) is not { } at || Flat(here, at) > StoreReach || !TakeFood(world, cold, errand.Store))
+                {
+                    Say(world, feeder, "Couldn't get the food.", onlyWhenFree: false);
+                    _errands.Remove(feeder);
+                    continue;
+                }
+                errand.AtCage = true;
+                if (CagePosition(world, prisonerCold) is not { } cage || !Walk(world, feeder, cage, errand)) _errands.Remove(feeder);
+                continue;
+            }
+
+            _errands.Remove(feeder);
+            if (CagePosition(world, prisonerCold) is { } cagePos && Flat(here, cagePos) <= CageReach) FeedFromBag(world, feeder, errand.Prisoner);
+        }
+    }
+
+    // One unit of the cheapest food in the store into the feeder's bag (worn backpack first)
+    bool TakeFood(World world, CharacterCold cold, string storeId)
+    {
+        if (StoreStock(world, storeId) is not { } stock || cold.Inventory is not { } bag) return false;
+        var market = trade?.Market(world);
+        var food = stock.Items.Where(i => i.IsFood && i.Quantity > 0)
+            .OrderBy(i => market?.BaseValue(i) ?? 0)
+            .ThenBy(i => i.Name, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (food is null) return false;
+        int moved = InventoryCommands.MoveInto(stock, food, 1, bag, bagFirst: true, out _, cold);
+        world.Machines.Touch();
+        return moved > 0;
+    }
+
+    bool Walk(World world, CharacterId who, Vector3 to, Errand errand)
+    {
+        var check = world.GiveOrder(who, TaskType.MoveCusOrdered, point: to);
+        if (check.Verdict == OrderVerdict.Gone || Cold(world, who) is not { } cold) return false;
+        errand.Order = cold.OrderQueue.Front;
+        return errand.Order is not null;
+    }
+
+    static Vector3? CagePosition(World world, CharacterCold prisoner) =>
+        prisoner.InWhat is { } cageId && world.Fixtures.Find(cageId) is { } cage ? cage.Position : null;
+
+    static Vector3? Where(World world, CharacterId id) =>
+        !id.IsNone && world.Characters.TryResolveNext(id, out int slot) ? world.Characters.Next[slot].Position : null;
+
+    static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
 
     void Invite(World world, InviteCommand command)
     {
