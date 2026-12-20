@@ -13,9 +13,19 @@ An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient)
 
 ## Install
 
-1. Build it with `.\build.ps1` (needs the .NET 11 SDK). It copies the mod to Kenshi's `mods\Recruit`.
-2. Enable **Recruit** in the Meitou launcher's mod list.
-3. Start with **Play** and load your save. **Continue** loads the mods the save was made with, so a newly enabled mod won't load.
+1. Download **Recruit.zip** from the [latest release](https://github.com/sivert-io/meitou-recruit/releases/latest).
+2. Unzip it into Kenshi's `mods` folder, so you get `Kenshi\mods\Recruit\Recruit.dll`. With Steam that's usually `C:\Program Files (x86)\Steam\steamapps\common\Kenshi\mods`.
+3. Enable **Recruit** in the Meitou launcher's mod list.
+4. Start with **Play** and load your save. **Continue** loads the mods the save was made with, so a newly enabled mod won't load.
+
+To update, close the game and unzip the new release over the old folder. The game locks the mod while it runs.
+
+<details>
+<summary><b>Build from source</b></summary>
+
+Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Kenshi's `mods\Recruit`. Set `KENSHI_PATH` or pass `-KenshiPath` if Kenshi isn't in Steam's default folder.
+
+</details>
 
 ## How to use it
 
