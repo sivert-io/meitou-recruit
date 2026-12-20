@@ -18,7 +18,7 @@ You can also Talk To them. The Recruit reply shows how far along they are.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_3_talk.png[/img]
 
 [h2]Jailers[/h2]
-Click the [b]Jailer[/b] line in one of your people's character panel. They'll feed hungry prisoners and bandage hurt ones by themselves, with food and first aid kits from storage. Right-click a prisoner and pick "Jailers: don't feed" to leave them hungry.
+Click the [b]Jailer[/b] line in one of your people's character panel. They'll feed hungry prisoners and bandage hurt ones by themselves, with food and first aid kits from storage. Right-click a prisoner and pick “Jailers: don't feed” to leave them hungry.
 
 [h2]Or break them[/h2]
 Let them starve and Despair goes up instead. At 100% they join. Watch their health: starving can kill them.
