@@ -3,7 +3,7 @@ Grow your faction three ways: hire anyone for a steep price, win over the prison
 [b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1. Start with Play, not Continue, the first time.
 
 [h2]Hire anyone[/h2]
-Talk to any human who isn't hostile and pick "[Recruit] Join me. I'll pay you X cats." The price climbs with how good a fighter they are and how big your faction is. Animals can't be bought.
+Talk to any human who isn't hostile and pick the new reply, "Join me. I'll pay you X cats." The price climbs with how good a fighter they are and how big your faction is. Animals can't be bought.
 
 [h2]Win over prisoners[/h2]
 Keep a prisoner in your own cage fed and treated, and their Loyalty rises. Right-click them with someone selected to Feed them the cheapest food that person carries. At 100%, the same menu says Recruit.

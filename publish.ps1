@@ -3,12 +3,14 @@
 #
 #   .\publish.ps1 -User yoursteamname -Note "What changed"
 #   .\publish.ps1 -User yoursteamname -Note "First release" -Public
+#   .\publish.ps1 -User yoursteamname -Describe    (send the title and description text again)
 #
 # New items are private until you pass -Public (or change it on the item's Steam page), so you can check the page first.
 param(
     [Parameter(Mandatory)][string]$User,
     [string]$Note = "",
     [switch]$Public,
+    [switch]$Describe,   # also send workshop-title.txt and workshop-description.txt to an existing item
     [string]$SteamCmd = $(if ($env:STEAMCMD) { $env:STEAMCMD } else { "C:\steamcmd\steamcmd.exe" })
 )
 
@@ -45,14 +47,13 @@ $lines = @(
     "  `"contentfolder`" $(Quote $stage)",
     "  `"changenote`" $(Quote $Note)"
 )
-if ($id -eq "0") {
-    # Title, description and visibility are set when the item is made; edit them on Steam after that
+# Title and description go up when the item is made, or with -Describe. Square brackets outside BBCode tags confuse SteamCMD's parser
+if ($id -eq "0" -or $Describe) {
     $lines += "  `"title`" $(Quote (Get-Content workshop-title.txt -Raw).Trim())"
     $lines += "  `"description`" $(Quote (Get-Content workshop-description.txt -Raw).Trim())"
-    $lines += "  `"visibility`" `"$(if ($Public) { 0 } else { 2 })`""
-} elseif ($Public) {
-    $lines += '  "visibility" "0"'
 }
+if ($id -eq "0") { $lines += "  `"visibility`" `"$(if ($Public) { 0 } else { 2 })`"" }
+elseif ($Public) { $lines += '  "visibility" "0"' }
 if (Test-Path $preview) { $lines += "  `"previewfile`" $(Quote $preview)" }
 $lines += '}'
 [IO.File]::WriteAllLines($vdfPath, [string[]]$lines, (New-Object System.Text.UTF8Encoding $false))   # no BOM: SteamCMD reads plain UTF-8
