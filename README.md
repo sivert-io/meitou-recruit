@@ -1,3 +1,5 @@
+![Meitou Recruit](images/banner.jpg)
+
 # Meitou Recruit
 
 Grow your faction three ways: hire anyone for a steep price, win over the prisoners you treat well, or starve them until they break.
