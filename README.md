@@ -35,7 +35,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 **1.** Put them in one of your own cages.
 
-**2.** Keep them fed. Select one of your people, right-click the prisoner and pick **Feed**. If that person has no food on them, they fetch the cheapest food from your storage first.
+**2.** Keep them fed. Select one of your people, right-click the prisoner and pick **Feed**. Your character will fetch food if they have none in their inventory.
 
 ![Feed in the right-click menu](images/rc_1_feed.png)
 
@@ -93,7 +93,7 @@ Turn on **Jailer** in a person's character panel and they look after the prisone
 - A hurt prisoner gets bandaged. The jailer takes a first aid kit from storage if they don't carry one.
 - Feeding and treating give the usual Loyalty bonuses.
 
-Want to break someone instead? Right-click them and pick **Jailers: don't feed**. Jailers leave that prisoner hungry but still treat their wounds. Pick **Jailers: feed again** to undo it.
+To break a prisoner instead, right-click them and pick **Jailers: don't feed**. Jailers leave that prisoner hungry but still treat their wounds. Pick **Jailers: feed again** to undo it.
 
 A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
 
