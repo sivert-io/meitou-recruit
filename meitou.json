@@ -1,6 +1,6 @@
 {
   "id": "sivert.recruit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 9,
   "gameVersion": ">=0.39.0",
   "assemblies": ["Recruit.dll"],
