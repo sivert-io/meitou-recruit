@@ -64,6 +64,15 @@ sealed class RecruitUi : IUiExtension
     static IEnumerable<UiCharacterLine> PanelLines(UiCharacterContext context)
     {
         var character = context.Character;
+        if (character is { IsPlayer: true, Imprisoned: false, Animal: false } && character.LastingId.Value != 0)
+        {
+            bool on = RecruitSystem.PublishedJailers.Contains(character.LastingId.Value);
+            var who = character.Id;
+            return [new UiCharacterLine("Jailer", on ? "On" : "Off", null,
+                on ? "Feeds and treats the prisoners in your cages by themselves. Click to turn off."
+                   : "Click to make them feed and treat the prisoners in your cages by themselves. Food and first aid kits come from storage.",
+                () => context.Enqueue(new JailerCommand(who, !on) { Tick = context.Tick }))];
+        }
         if (character is null || !character.Imprisoned || character.IsPlayer || character.Animal) return [];
         if (!InPlayerCage(context.Snapshot, character)) return [];
 
@@ -91,6 +100,11 @@ sealed class RecruitUi : IUiExtension
         var feeder = context.Selected.FirstOrDefault(id => id != prisoner.Id);
         if (feeder.IsNone) return [];
         var verbs = new List<UiMenuVerb> { new("Feed", () => context.Enqueue(new FeedCommand(feeder, prisoner.Id) { Tick = context.Tick })) };
+
+        // Jailers feed every hungry prisoner unless told to leave this one to starve (the Despair path)
+        bool starved = prisoner.LastingId.Value != 0 && RecruitSystem.PublishedStarved.Contains(prisoner.LastingId.Value);
+        verbs.Add(new(starved ? "Jailers: feed again" : "Jailers: don't feed",
+            () => context.Enqueue(new StarveCommand(prisoner.Id, !starved) { Tick = context.Tick })));
 
         // Recruit without waiting for the game to open a conversation: ready once loyalty or despair reaches 100, otherwise the row shows how far
         var (loyalty, despair) = State(prisoner);

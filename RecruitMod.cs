@@ -20,6 +20,8 @@ public sealed class RecruitMod : IMod
         context.AddSettings(Settings);
         context.RegisterCommand("recruit.hire", new HireCodec());
         context.RegisterCommand("recruit.feed", new FeedCodec());
+        context.RegisterCommand("recruit.jailer", new JailerCodec());
+        context.RegisterCommand("recruit.starve", new StarveCodec());
         context.RegisterCommand("recruit.invite", new InviteCodec());
         context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
             build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
@@ -54,6 +56,20 @@ public sealed class RecruitSettings
     [Setting("Despair per hour (%)", Hint = "How fast a starving prisoner breaks each game hour, before the fighter slowdown", Min = 0.5, Max = 20,
         Step = 0.5)]
     public double DespairPerHour { get; set; } = 4;
+
+    [Setting("Jailers feed below (%)", Hint = "Jailers bring food when a prisoner's hunger drops under this. 50% is where loyalty starts growing",
+        Min = 10, Max = 95, Step = 5)]
+    public int JailerFeedBelow { get; set; } = 50;
+
+    [Setting("Jailers treat wounds", Hint = "Jailers also bandage hurt prisoners, with first aid kits from storage")]
+    public bool JailerTreats { get; set; } = true;
+
+    [Setting("Jailers recruit at 100%", Hint = "A jailer recruits a prisoner by themselves as soon as Loyalty or Despair is full")]
+    public bool JailerAutoRecruit { get; set; }
+
+    [Setting("Jailer range", Hint = "How far from a cage a jailer still looks after it, so they don't walk home from across the map", Min = 500,
+        Max = 10000, Step = 500)]
+    public int JailerRange { get; set; } = 2500;
 }
 
 // What the interface and the simulation both work out the same way

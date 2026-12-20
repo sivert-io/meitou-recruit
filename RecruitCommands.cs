@@ -65,3 +65,31 @@ sealed class InviteCodec : ICommandCodec<InviteCommand>
 
     public InviteCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
 }
+
+// Turns the Jailer job on or off for one of the player's characters: a jailer feeds and treats the prisoners in the player's cages by itself
+public sealed record JailerCommand(CharacterId Who, bool On) : SimCommand;
+
+// Tells jailers to leave a prisoner unfed (the starve-to-break path) or to feed them again
+public sealed record StarveCommand(CharacterId Prisoner, bool On) : SimCommand;
+
+sealed class JailerCodec : ICommandCodec<JailerCommand>
+{
+    public void Write(BinaryWriter writer, JailerCommand command)
+    {
+        Ids.Write(writer, command.Who);
+        writer.Write(command.On);
+    }
+
+    public JailerCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
+}
+
+sealed class StarveCodec : ICommandCodec<StarveCommand>
+{
+    public void Write(BinaryWriter writer, StarveCommand command)
+    {
+        Ids.Write(writer, command.Prisoner);
+        writer.Write(command.On);
+    }
+
+    public StarveCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
+}
