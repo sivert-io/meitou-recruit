@@ -11,7 +11,7 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 [*][b]Win over prisoners.[/b] Keep them fed and treated in your cages and their Loyalty grows.
 [*][b]Or break them.[/b] Starve them and Despair grows instead. Either at 100% and they join.
 [*][b]Feed by hand.[/b] Your character will fetch food if they have none in their inventory. Better food gives more Loyalty.
-[*][b]Jailers.[/b] Your people feed, bandage and recruit prisoners by themselves. They can break them or win them over.
+[*][b]Jailers.[/b] Your people feed and bandage prisoners by themselves. They can break them or win them over, and you're told when someone is ready to join.
 [*][b]Your numbers.[/b] Prices, loyalty speed and jailer behaviour are all sliders in Settings, Mods.
 [/list]
 
@@ -34,12 +34,13 @@ You can also Talk To them. The Recruit reply shows how far along they are, and l
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_3_talk.png[/img]
 
 [h3]Let a jailer do it[/h3]
-Whoever is closest and free keeps your prisoners alive until they break, then recruits them. You don't have to set anything up.
+Someone nearby keeps your prisoners hungry but awake until they break. You're told when one is ready, and you decide if they join. You don't have to set anything up.
 
 [list]
 [*]To pick who does it, right-click one of your people and choose [b]Make jailer[/b].
-[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b]. They get the best food you have, and better food gives more Loyalty.
-[*]With [b]Meitou Work Manager[/b] you set both for everyone at once: open the Work window and click [b]Jailers[/b].
+[*]To let a prisoner join without asking you first, right-click them and choose [b]Recruit when ready[/b].
+[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b]. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
+[*]With [b]Meitou Work Manager[/b] you see every prisoner in one list and set it all there: open the Work window and click [b]Jailers[/b].
 [/list]
 
 [hr][/hr]

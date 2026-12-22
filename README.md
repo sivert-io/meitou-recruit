@@ -53,7 +53,9 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 **3.** Treat their wounds too (bandage, splint). It speeds things up.
 
-**4.** The same menu shows their **Loyalty** and **Despair**. When either reaches 100%, this row turns into **Recruit**. Click it and they join the squad of whoever you had selected.
+**4.** The same menu shows their **Loyalty** and **Despair**. When either reaches 100% you get a message, and this row turns into **Recruit**. Click it and they join the squad of whoever you had selected.
+
+Don't want to wait around? Pick **Recruit when ready** and they join by themselves at 100%.
 
 ![Loyalty and Despair in the right-click menu](images/rc_2_loyalty.png)
 
@@ -61,7 +63,7 @@ You can also **Talk To** them. The **[Recruit]** reply shows how far along they 
 
 ![The Recruit reply when talking to a prisoner](images/rc_3_talk.png)
 
-**To let your people do it:** you don't have to do anything. Whoever is closest and free keeps your prisoners alive until they break. To pick who does it, or to win prisoners over instead, see [Jailers](#jailers).
+**To let your people do it:** you don't have to do anything. Someone nearby keeps your prisoners hungry but awake until they break, and you decide who gets to join. To pick who does it, or to win prisoners over instead, see [Jailers](#jailers).
 
 ## Hiring
 
@@ -97,33 +99,33 @@ A weak prisoner you look after joins in about 3 days. An elite one takes 5 or mo
 
 Better food gives more loyalty. It goes by price: dried meat gives +6%, a meatwrap about +13%, a ration pack +18%.
 
-**Feed** uses the food the selected person carries, in their inventory or backpack. If they carry none, they walk to your nearest storage with food, take some, walk back and feed the prisoner. A prisoner set to **Win over** gets the best food there is. Anyone else gets the cheapest. Storage set to Forbidden for taking is skipped. Giving them another order on the way cancels it.
+**Feed** uses the food the selected person carries, in their inventory or backpack. If they carry none, they walk to your nearest storage with food, take some, walk back and feed the prisoner. A prisoner set to **Win over** gets the best food worth up to 800 cats, so your ration packs are saved for travel. They only get pricier food if there's nothing else. Anyone else gets the cheapest. Storage set to Forbidden for taking is skipped. Giving them another order on the way cancels it.
 
 ## Jailers
 
-Jailers look after the prisoners in your cages by themselves, and recruit them when Loyalty or Despair hits 100%. There are two ways to do it:
+Jailers look after the prisoners in your cages by themselves. You're told when one is ready to join, and they wait in the cage until you say yes. There are two ways to do it:
 
 | Mode | What jailers do |
 |---|---|
-| **Break** (default) | Leave prisoners hungry, with just enough food to stay alive, so Despair grows. |
-| **Win over** | Feed them the best food you have in storage, so Loyalty grows. |
+| **Break** (default) | Leave prisoners hungry, so Despair grows. They get a ration of your cheapest food just before they would pass out, so they stay awake and alive. |
+| **Win over** | Feed them the best food you have, up to the price limit in the settings, so Loyalty grows. |
 
 Both treat wounds, with a first aid kit from storage if the jailer has none.
 
-**With [Work Manager](https://github.com/sivert-io/meitou-work-manager):** open the Work window and click **Jailers** at the top of the station list. Pick the mode there, and who does the job. There's also an **Off**, which leaves prisoners alone.
+**With [Work Manager](https://github.com/sivert-io/meitou-work-manager):** open the Work window and click **Jailers** at the top of the station list. Pick the mode there, and who does the job. Every prisoner is listed with their Hunger, Loyalty, Despair and a rough guess of the time left, and you can break, win over or recruit each one from there. There's also an **Off**, which leaves prisoners alone.
 
 **Without it:** right-click one of your people and pick **Make jailer**.
 
 **For one prisoner:** right-click them and pick **Jailers: win over** or **Jailers: break**. The rest stay on the mode you chose.
 
-If you haven't picked a jailer, whoever is closest to the cages and free does it. A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
+If you haven't picked a jailer, someone near the cages does it. People with nothing to do go first, then those in training, and people at a workbench last. A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
 
 ## Breaking them
 
-Let a caged prisoner go hungry and a **Despair** bar shows up on their panel. It rises every hour they starve, faster if they're also badly hurt, slower for hardened fighters. Feeding them brings it down.
+Let a caged prisoner go hungry and **Despair** shows up next to their Loyalty, in the badge above their panel. It rises every hour they starve, faster if they're also badly hurt, slower for hardened fighters. Feeding them brings it down.
 
 - At 50% they mutter about the hunger.
-- At 100% they're broken. They beg to be let out every few hours, and they'll join if you recruit them.
+- At 100% they're broken, and stay that way. They beg to be let out every few hours, and they'll join if you recruit them.
 
 Starving them drains loyalty too, so pick one path. Starvation can kill. Jailers give a ration before it gets that far, as long as there's food in storage and someone in range.
 
@@ -137,16 +139,18 @@ For jailers:
 |---|---|---|
 | Jailers feed below | 50% | Hunger under which prisoners being won over get food. 50% is where loyalty starts growing. |
 | Jailers treat wounds | On | Jailers also bandage hurt prisoners. |
-| Always have a jailer | On | With nobody picked, whoever is closest and free does the job. |
-| Jailers recruit at 100% | On | A jailer recruits a prisoner by themselves as soon as Loyalty or Despair is full. |
+| Always have a jailer | On | With nobody picked, someone nearby does the job, idle people first. |
+| Prisoner food limit | 800 | When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else. |
+| Recruit without asking | Off | Jailers recruit every prisoner as soon as Loyalty or Despair is full, without asking you. |
 | Jailer range | 2500 | How far from a cage a jailer still looks after it. |
 
 ## Good to know
 
+- With [Alt Overview](https://github.com/sivert-io/meitou-alt-overview), hold Alt to see Loyalty and Despair over each cage.
 - Recruiting works both from the right-click menu and from **Talk To**.
 - Some lines, like "Bastards, the lot of you.", are the game's own replies from hostile people, not the mod.
 - When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason goes to Meitou's `log.txt`.
-- If every squad is full, prisoners stay in the cage and your jailer tells you there's no room.
+- If every squad is full, prisoners stay in the cage until you make room.
 - The game's squad and faction size limits apply. The 256 Squad Limit mod raises them.
 
 <details>

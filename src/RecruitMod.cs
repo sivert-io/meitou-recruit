@@ -22,6 +22,7 @@ public sealed class RecruitMod : IMod
         context.RegisterCommand("recruit.feed", new FeedCodec());
         context.RegisterCommand("recruit.jailer", new JailerCodec());
         context.RegisterCommand("recruit.prisonermode", new PrisonerModeCodec());
+        context.RegisterCommand("recruit.approve", new ApproveCodec());
         context.RegisterCommand("recruit.invite", new InviteCodec());
         context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
             build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
@@ -31,8 +32,8 @@ public sealed class RecruitMod : IMod
         ShareJailers(context);
     }
 
-    // Lets Work Manager show and set jailers in its window. A manifest dependency would refuse one of the mods when they're in the wrong load
-    // order, so the two share plain delegates through the process instead; without Work Manager nobody reads them
+    // Lets Work Manager show and set jailers and prisoners in its window, and Alt Overview label the prisoners. A manifest dependency would refuse one of the mods when they're in the wrong load
+    // order, so the two share plain delegates through the process instead; without the other mods nobody reads them
     static void ShareJailers(ModContext context)
     {
         var process = AppDomain.CurrentDomain;
@@ -42,6 +43,13 @@ public sealed class RecruitMod : IMod
         process.SetData("sivert.recruit.mode.get", (Func<int>)(() => (int)RecruitSystem.PublishedMode));
         process.SetData("sivert.recruit.mode.set",
             (Action<int>)(mode => context.Enqueue(new PrisonerModeCommand(CharacterId.None, (PrisonerMode)mode) { Tick = context.Tick })));
+        process.SetData("sivert.recruit.prisoners.get",
+            (Func<IReadOnlyList<(CharacterId, string, int, bool, bool, float, float, float, float)>>)(() => RecruitSystem.PublishedRows));
+        process.SetData("sivert.recruit.asks", (Func<bool>)(() => !Settings.RecruitWithoutAsking));
+        process.SetData("sivert.recruit.prisoner.mode.set",
+            (Action<CharacterId, int>)((who, mode) => context.Enqueue(new PrisonerModeCommand(who, (PrisonerMode)mode) { Tick = context.Tick })));
+        process.SetData("sivert.recruit.prisoner.approve.set",
+            (Action<CharacterId, bool>)((who, on) => context.Enqueue(new ApproveCommand(who, on) { Tick = context.Tick })));
     }
 }
 
@@ -78,10 +86,14 @@ public sealed class RecruitSettings
     [Setting("Jailers treat wounds", Hint = "Jailers also bandage hurt prisoners, with first aid kits from storage")]
     public bool JailerTreats { get; set; } = true;
 
-    [Setting("Jailers recruit at 100%", Hint = "A jailer recruits a prisoner by themselves as soon as Loyalty or Despair is full")]
-    public bool JailerRecruits { get; set; } = true;
+    [Setting("Prisoner food limit", Hint = "When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else",
+        Min = 50, Max = 3000, Step = 50)]
+    public int PrisonerFoodLimit { get; set; } = 800;
 
-    [Setting("Always have a jailer", Hint = "With nobody picked as jailer, whoever is closest and free looks after your prisoners")]
+    [Setting("Recruit without asking", Hint = "On: a jailer recruits every prisoner as soon as Loyalty or Despair is full. Off: you're told, and you decide")]
+    public bool RecruitWithoutAsking { get; set; }
+
+    [Setting("Always have a jailer", Hint = "With nobody picked as jailer, someone nearby looks after your prisoners: whoever is idle first, people at a bench last")]
     public bool AutoJailer { get; set; } = true;
 
     [Setting("Jailer range", Hint = "How far from a cage a jailer still looks after it, so they don't walk home from across the map", Min = 500,

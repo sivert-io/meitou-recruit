@@ -16,6 +16,7 @@ sealed class RecruitUi : IUiExtension
     {
         registration.AddDialogueReplies(Replies);
         registration.AddCharacterPanelLines(PanelLines);
+        registration.AddCharacterStatus(Badge);
         registration.AddMenuVerbs(MenuRows);
     }
 
@@ -73,23 +74,44 @@ sealed class RecruitUi : IUiExtension
                 on ? "Looks after the prisoners in your cages." : "Make them a jailer in the right-click menu, or click here.",
                 () => context.Enqueue(new JailerCommand(who, !on) { Tick = context.Tick }))];
         }
-        if (character is null || !character.Imprisoned || character.IsPlayer || character.Animal) return [];
-        if (!InPlayerCage(context.Snapshot, character)) return [];
-
+        // Loyalty and Despair normally show in the badge; here only when the game needs that for a bounty or a crime
+        if (character is null || !Held(context) || !BadgeTaken(character)) return [];
         var (loyalty, despair) = State(character);
-        string tooltip = loyalty >= 100
-            ? "Ready to join: talk to them."
-            : "Grows each hour while they're fed and unhurt. Feed them (right-click) and treat their wounds to speed it up.";
-        var lines = new List<UiCharacterLine> { new("Loyalty", $"{loyalty:0}%", Math.Clamp(loyalty / 100, 0, 1), tooltip) };
-        if (despair > 0)
-        {
-            string broken = despair >= 100
-                ? "Broken: talk to them and they'll swear themselves to you."
-                : "Rises while they're starving, faster if badly hurt. Feeding them undoes it. Careful: starvation can kill.";
-            lines.Add(new UiCharacterLine("Despair", $"{despair:0}%", Math.Clamp(despair / 100, 0, 1), broken));
-        }
+        var lines = new List<UiCharacterLine> { new("Loyalty", $"{loyalty:0}%", Math.Clamp(loyalty / 100, 0, 1), ProgressTip(character, loyalty, despair)) };
+        if (despair > 0) lines.Add(new UiCharacterLine("Despair", $"{despair:0}%", Math.Clamp(despair / 100, 0, 1), ProgressTip(character, loyalty, despair)));
         return lines;
     }
+
+    // The badge above the character panel, where the game shows "Kidnapped" or a bounty. A status of the game's own without a value ("Slave",
+    // "Leader") keeps its name and gets the numbers beside it
+    static UiCharacterStatus? Badge(UiCharacterContext context)
+    {
+        if (context.Character is not { } character || !Held(context) || BadgeTaken(character)) return null;
+        var (loyalty, despair) = State(character);
+        string first = $"Loyalty {loyalty:0}%";
+        string? second = despair > 0 ? $"Despair {despair:0}%" : null;
+        return character.Status is not null || character.Slave is not null
+            ? UiCharacterStatus.Beside(second is null ? first : $"{first}, {second}")
+            : new UiCharacterStatus(first, second, ProgressTip(character, loyalty, despair));
+    }
+
+    // The game's own value (a bounty, a crime's timer) fills the badge
+    static bool BadgeTaken(CharacterSnapshot character) => character.Status is { } status
+        ? status.Kind == StatusKind.Crime
+        : character.Slave is null && (character.Bounties.Count > 0 || character.KidnapVictim);
+
+    static bool Held(UiCharacterContext context) =>
+        context.Character is { Imprisoned: true, IsPlayer: false, Animal: false } character && InPlayerCage(context.Snapshot, character);
+
+    static string ProgressTip(CharacterSnapshot character, float loyalty, float despair) =>
+        loyalty >= 100 || despair >= 100 ? "Ready to join: right-click them and pick Recruit, or talk to them."
+        : "They join when either reaches 100%. Loyalty grows while they're fed and unhurt. Despair grows while they starve."
+            + (RecruitSystem.ModeOf(character.LastingId.Value) switch
+            {
+                PrisonerMode.Break => " Jailers are breaking them: just enough food to stay awake.",
+                PrisonerMode.WinOver => " Jailers are winning them over, and feed them when they get hungry.",
+                _ => " Jailers leave them alone, so they can starve.",
+            });
 
     static IEnumerable<UiMenuVerb> MenuRows(UiMenuTargetContext context)
     {
@@ -114,7 +136,15 @@ sealed class RecruitUi : IUiExtension
         if (despair >= 100 || loyalty >= 100)
             verbs.Add(new("Recruit", () => context.Enqueue(new InviteCommand(prisoner.Id, feeder, Broken: despair >= 100) { Tick = context.Tick })));
         else
+        {
+            if (!RecruitMod.Settings.RecruitWithoutAsking)
+            {
+                bool approved = RecruitSystem.PublishedRows.Any(row => row.Who == prisoner.Id && row.Approved);
+                verbs.Add(new(approved ? "Ask me before they join" : "Recruit when ready",
+                    () => context.Enqueue(new ApproveCommand(prisoner.Id, !approved) { Tick = context.Tick })));
+            }
             verbs.Add(new($"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
+        }
         return verbs;
     }
 

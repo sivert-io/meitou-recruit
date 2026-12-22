@@ -66,7 +66,7 @@ sealed class InviteCodec : ICommandCodec<InviteCommand>
     public InviteCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
 }
 
-// How jailers handle a prisoner. Break: leaves them hungry, with just enough food to stay alive (Despair). WinOver: keeps them fed on the best
+// How jailers handle a prisoner. Break: leaves them hungry, with just enough food to stay awake (Despair). WinOver: keeps them fed on the best
 // food there is (Loyalty). Off: leaves them alone. Follow: a prisoner without a mode of their own, handled the way all the others are.
 // The numbers are saved and shared with Work Manager, so they never change
 public enum PrisonerMode : byte { Off = 0, WinOver = 1, Break = 2, Follow = 3 }
@@ -76,6 +76,20 @@ public sealed record JailerCommand(CharacterId Who, bool On) : SimCommand, IPaus
 
 // Sets how jailers handle one prisoner, or all of them (Prisoner is none)
 public sealed record PrisonerModeCommand(CharacterId Prisoner, PrisonerMode Mode) : SimCommand, IPausedCommand;
+
+// The player's yes (or no again) to a prisoner joining by themselves as soon as they're ready; at once when they already are
+public sealed record ApproveCommand(CharacterId Prisoner, bool On) : SimCommand, IPausedCommand;
+
+sealed class ApproveCodec : ICommandCodec<ApproveCommand>
+{
+    public void Write(BinaryWriter writer, ApproveCommand command)
+    {
+        Ids.Write(writer, command.Prisoner);
+        writer.Write(command.On);
+    }
+
+    public ApproveCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
+}
 
 sealed class JailerCodec : ICommandCodec<JailerCommand>
 {
