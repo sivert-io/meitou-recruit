@@ -114,11 +114,15 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         // Test switch for the headless checker, which can't press the Jailer toggle: everyone of the player's becomes a jailer
         if (Testing && !_testSeeded)
         {
+            int without = 0, asked = 0;
             for (int slot = 0; slot < world.Characters.Next.Length; slot++)
             {
-                if (world.Characters.Cold(slot) is { IsPlayer: true, IsImprisoned: false, DiedTick: < 0 } c && !SquadRegistry.IsAnimal(c) && c.LastingId.Value != 0)
-                    _jailers.Add(c.LastingId.Value);
+                if (world.Characters.Cold(slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0 } c || SquadRegistry.IsAnimal(c)) continue;
+                asked++;
+                if (c.LastingId.Value == 0) without++;
+                SetJailer(world, new JailerCommand(world.Characters.IdOf(slot), true) { Tick = world.Tick });
             }
+            Trace($"test: asked {asked}, {without} without a lasting id, {_jailers.Count} became jailers");
             if (TestMode is "auto" or "autowin" or "approve") _jailers.Clear();
             _mode = TestMode is "1" or "autowin" ? PrisonerMode.WinOver : PrisonerMode.Break;
             _testSeeded = true;

@@ -118,6 +118,8 @@ Both treat wounds, with a first aid kit from storage if the jailer has none.
 
 **Without it:** right-click one of your people and pick **Make jailer**. The row shows up once you have a prisoner in a cage.
 
+![Make jailer in the right-click menu](images/rc_5_make_jailer.png)
+
 **For one prisoner:** right-click them and pick **Jailers: win over** or **Jailers: break**. The rest stay on the mode you chose.
 
 If you haven't picked a jailer, or the ones you picked are dead, knocked out or too far away, someone near the cages does it. People with nothing to do go first, then those in training, and people at a workbench last. A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.

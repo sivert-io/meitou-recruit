@@ -1,7 +1,7 @@
 [h1]Recruit[/h1]
 Three new ways to grow your faction: pay people to join, win over the prisoners you treat well, or starve them until they break.
 
-[b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1 and 0.44.1.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39.1 and 0.44.1.
 
 [hr][/hr]
 
@@ -39,9 +39,10 @@ Someone nearby keeps your prisoners hungry but awake until they break. You're to
 [list]
 [*]To pick who does it, right-click one of your own people and choose [b]Make jailer[/b]. You need a prisoner in a cage to see it. If they can't do it, someone nearby takes over.
 [*]To let a prisoner join without asking you first, right-click them and choose [b]Recruit when ready[/b].
-[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b], as in the picture below. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
+[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b], as in the second picture below. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
 [*]Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see every prisoner in one list and set it all there: open the Work window and click [b]Jailers[/b].
 [/list]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_5_make_jailer.png[/img]
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_4_win_over.png[/img]
 
 [hr][/hr]

@@ -65,7 +65,7 @@ sealed class RecruitUi : IUiExtension
     static IEnumerable<UiCharacterLine> PanelLines(UiCharacterContext context)
     {
         var character = context.Character;
-        if (character is { IsPlayer: true, Imprisoned: false, Animal: false } && character.LastingId.Value != 0)
+        if (character is { IsPlayer: true, Imprisoned: false, Animal: false })
         {
             // The Meitou HUD shows this as plain text (a press does nothing there), so the right-click menu sets it too
             bool on = RecruitSystem.PublishedJailers.Contains(character.LastingId.Value);
@@ -148,10 +148,10 @@ sealed class RecruitUi : IUiExtension
         return verbs;
     }
 
-    // On your own people, once you have someone in a cage
+    // On your own people, once you have someone in a cage. Someone from before the mod may have no lasting id yet; the command gives them one
     static IEnumerable<UiMenuVerb> JailerRows(UiMenuTargetContext context, CharacterSnapshot person)
     {
-        if (person.LastingId.Value == 0 || person.Body is { Dead: true } || Snapshot is not { } snapshot) return [];
+        if (person.Body is { Dead: true } || Snapshot is not { } snapshot) return [];
         if (!snapshot.Cages.Any(cage => !cage.Occupant.IsNone && cage.Owner == snapshot.Viewer.Faction)) return [];
         bool on = RecruitSystem.PublishedJailers.Contains(person.LastingId.Value);
         return [new UiMenuVerb(on ? "Stop being jailer" : "Make jailer",
