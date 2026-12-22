@@ -65,6 +65,8 @@ You can also **Talk To** them. The **[Recruit]** reply shows how far along they 
 
 **To let your people do it:** you don't have to do anything. Someone nearby keeps your prisoners hungry but awake until they break, and you decide who gets to join. To pick who does it, or to win prisoners over instead, see [Jailers](#jailers).
 
+![Jailers: win over in the right-click menu](images/rc_4_win_over.png)
+
 ## Hiring
 
 Animals can't be bought. Everyone else has a price, and it climbs with how good a fighter they are and how big your faction already is.
@@ -164,3 +166,15 @@ For jailers:
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
+
+## My other mods
+
+Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+
+[![Meitou Work Manager](https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg)](https://github.com/sivert-io/meitou-work-manager)
+
+**[Meitou Work Manager](https://github.com/sivert-io/meitou-work-manager)**: Puts everyone in your base on the job they're best at. Adds a Jailers page with every prisoner in one list.
+
+[![Meitou Alt Overview](https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg)](https://github.com/sivert-io/meitou-alt-overview)
+
+**[Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview)**: Hold Alt to see what every farm and machine is doing. Shows Loyalty and Despair over each cage.

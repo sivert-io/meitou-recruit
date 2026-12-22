@@ -39,9 +39,10 @@ Someone nearby keeps your prisoners hungry but awake until they break. You're to
 [list]
 [*]To pick who does it, right-click one of your people and choose [b]Make jailer[/b].
 [*]To let a prisoner join without asking you first, right-click them and choose [b]Recruit when ready[/b].
-[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b]. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
+[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b], as in the picture below. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
 [*]With [b]Meitou Work Manager[/b] you see every prisoner in one list and set it all there: open the Work window and click [b]Jailers[/b].
 [/list]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_4_win_over.png[/img]
 
 [hr][/hr]
 
@@ -52,6 +53,19 @@ Someone nearby keeps your prisoners hungry but awake until they break. You're to
 [*]If every squad is full, prisoners stay in the cage until you make room.
 [*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
 [/list]
+
+[hr][/hr]
+
+[h2]My other mods[/h2]
+Each mod works on its own. They do a bit more together. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]Get all three in one collection.[/url]
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at. Adds a Jailers page with every prisoner in one list.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152][img]https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing. Shows Loyalty and Despair over each cage.
+
+[hr][/hr]
 
 Full guide and source: [url=https://github.com/sivert-io/meitou-recruit]github.com/sivert-io/meitou-recruit[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.
