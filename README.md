@@ -161,6 +161,13 @@ For jailers:
 - If every squad is full, prisoners stay in the cage until you make room.
 - The game's squad and faction size limits apply. The 256 Squad Limit mod raises them.
 
+## Something not working?
+
+- Check that the mod is on in the launcher, and that you started with **Play**.
+- No **Make jailer** when you right-click your own people? You need a prisoner in one of your own cages first.
+- No **[Recruit]** reply? The person can't be hostile to you, and animals can't be hired.
+- Still stuck? [Open an issue](https://github.com/sivert-io/meitou-recruit/issues) with your Meitou version and what you see. A screenshot helps a lot.
+
 <details>
 <summary><b>Releasing (for maintainers)</b></summary>
 

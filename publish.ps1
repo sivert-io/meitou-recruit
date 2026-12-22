@@ -4,6 +4,7 @@
 #   .\publish.ps1 -User yoursteamname -Note "What changed"
 #   .\publish.ps1 -User yoursteamname -Note "First release" -Public
 #   .\publish.ps1 -User yoursteamname -Describe    (send the title and description text again)
+#   .\publish.ps1 -User yoursteamname -PageOnly    (only the text and picture, so nobody downloads the mod again)
 #
 # New items are private until you pass -Public (or change it on the item's Steam page), so you can check the page first.
 param(
@@ -11,6 +12,7 @@ param(
     [string]$Note = "",
     [switch]$Public,
     [switch]$Describe,   # also send workshop\title.txt and workshop\description.txt to an existing item
+    [switch]$PageOnly,   # send only the title, description and preview picture of an existing item
     [string]$SteamCmd = $(if ($env:STEAMCMD) { $env:STEAMCMD } else { "C:\steamcmd\steamcmd.exe" })
 )
 
@@ -25,16 +27,19 @@ if (-not (Test-Path $SteamCmd)) {
     exit 1
 }
 
-dotnet build src -c Release
-if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit $LASTEXITCODE }
+if (-not $PageOnly) {
+    dotnet build src -c Release
+    if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit $LASTEXITCODE }
+}
 
 # The folder that goes up: what Kenshi's mods\<mod> folder holds
 $stage = Join-Path $PSScriptRoot "out\workshop\$mod"
 Remove-Item -Recurse -Force (Join-Path $PSScriptRoot "out\workshop") -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
-Copy-Item "src\bin\Release\net11.0\$mod.dll", "mod\meitou.json", "mod\$mod.mod", "LICENSE.md" $stage
+if (-not $PageOnly) { Copy-Item "src\bin\Release\net11.0\$mod.dll", "mod\meitou.json", "mod\$mod.mod", "LICENSE.md" $stage }
 
 $id = if (Test-Path workshop\id.txt) { (Get-Content workshop\id.txt -Raw).Trim() } else { "0" }
+if ($PageOnly -and $id -eq "0") { Write-Host "-PageOnly needs an item that is already on the Workshop." -ForegroundColor Red; exit 1 }
 $preview = Join-Path $PSScriptRoot "workshop\preview.png"
 $vdfPath = Join-Path $PSScriptRoot "out\workshop\item.vdf"
 # .NET -replace takes the replacement literally: one backslash in becomes two, a quote becomes \"
@@ -43,12 +48,12 @@ function Quote([string]$s) { '"' + ($s -replace '\\', '\\' -replace '"', '\"') +
 $lines = @(
     '"workshopitem"', '{',
     "  `"appid`" `"$kenshi`"",
-    "  `"publishedfileid`" `"$id`"",
-    "  `"contentfolder`" $(Quote $stage)",
-    "  `"changenote`" $(Quote $Note)"
+    "  `"publishedfileid`" `"$id`""
 )
+if (-not $PageOnly) { $lines += "  `"contentfolder`" $(Quote $stage)" }
+$lines += "  `"changenote`" $(Quote $Note)"
 # Title and description go up when the item is made, or with -Describe. Square brackets outside BBCode tags confuse SteamCMD's parser
-if ($id -eq "0" -or $Describe) {
+if ($id -eq "0" -or $Describe -or $PageOnly) {
     $lines += "  `"title`" $(Quote (Get-Content workshop\title.txt -Raw -Encoding UTF8).Trim())"
     $lines += "  `"description`" $(Quote (Get-Content workshop\description.txt -Raw -Encoding UTF8).Trim())"
 }
