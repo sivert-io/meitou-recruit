@@ -116,11 +116,15 @@ Both treat wounds, with a first aid kit from storage if the jailer has none.
 
 **With [Work Manager](https://github.com/sivert-io/meitou-work-manager):** open the Work window and click **Jailers** at the top of the station list. Pick the mode there, and who does the job. Every prisoner is listed with their Hunger, Loyalty, Despair and a rough guess of the time left, and you can break, win over or recruit each one from there. There's also an **Off**, which leaves prisoners alone.
 
-**Without it:** right-click one of your people and pick **Make jailer**.
+**Without it:** right-click one of your people and pick **Make jailer**. The row shows up once you have a prisoner in a cage.
 
 **For one prisoner:** right-click them and pick **Jailers: win over** or **Jailers: break**. The rest stay on the mode you chose.
 
-If you haven't picked a jailer, someone near the cages does it. People with nothing to do go first, then those in training, and people at a workbench last. A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
+If you haven't picked a jailer, or the ones you picked are dead, knocked out or too far away, someone near the cages does it. People with nothing to do go first, then those in training, and people at a workbench last. A jailer stops what they're doing to look after a prisoner, then goes back to it. They only look after cages within range, so a jailer out travelling won't walk home.
+
+If there's no food for a hungry prisoner, you get a message. Jailers still treat wounds in the meantime.
+
+You can move a prisoner to another cage. They keep their Loyalty and Despair for a day outside a cage.
 
 ## Breaking them
 
@@ -141,7 +145,7 @@ For jailers:
 |---|---|---|
 | Jailers feed below | 50% | Hunger under which prisoners being won over get food. 50% is where loyalty starts growing. |
 | Jailers treat wounds | On | Jailers also bandage hurt prisoners. |
-| Always have a jailer | On | With nobody picked, someone nearby does the job, idle people first. |
+| Always have a jailer | On | With no picked jailer able to do it, someone nearby does the job, idle people first. |
 | Prisoner food limit | 800 | When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else. |
 | Recruit without asking | Off | Jailers recruit every prisoner as soon as Loyalty or Despair is full, without asking you. |
 | Jailer range | 2500 | How far from a cage a jailer still looks after it. |

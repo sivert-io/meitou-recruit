@@ -28,6 +28,7 @@ sealed class Prisoner
     public double LastTreatTry = double.NegativeInfinity;  // a jailer's last first aid order for them
     public bool Approved;   // the player said yes: they join by themselves once ready
     public bool Told;       // the player was told they're ready
+    public double LastCaged = double.NegativeInfinity;   // last seen in one of the player's cages
 
     public bool Ready => Loyalty >= 100 || Despair >= 100;
 }
@@ -76,6 +77,9 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     const float Ration = 0.5f, RationTop = 0.98f;   // never up to 1, so they stay starving and Despair keeps rising
     const double NoRoomEveryHours = 6;
     double _saidNoRoom = double.NegativeInfinity;
+    const double NoFoodEveryHours = 12;
+    double _saidNoFood = double.NegativeInfinity;
+    const double KeepProgressHours = 24;   // out of the cage for this long (carried to another, treated, escaped) before their progress is lost
     const int KitFunction = 1;          // ItemInfo.FirstAidKitFunction
 
     // A feeder with no food walks to the nearest store of the player's that holds some, takes the cheapest unit, then walks to the cage and
@@ -104,7 +108,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     }
 
     // Every game hour: each living prisoner in one of the player's cages gains loyalty while kept fed and unhurt, and loses it while starving or
-    // badly hurt. Prisoners no longer in the player's cages are forgotten
+    // badly hurt. Prisoners out of the player's cages for a day are forgotten
     public void SlowWorld(World world)
     {
         // Test switch for the headless checker, which can't press the Jailer toggle: everyone of the player's becomes a jailer
@@ -162,6 +166,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             ulong id = world.LastingIds.GetOrGive(cage.Occupant).Value;
             kept.Add(id);
             var prisoner = Get(id);
+            prisoner.LastCaged = world.GameHours;
 
             float level = CombatLevel(cold);
             double perHour = RecruitMod.Settings.LoyaltyPerHour * Rules.LoyaltySpeed(level);
@@ -201,7 +206,11 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             }
         }
 
-        foreach (ulong gone in _prisoners.Keys.Where(id => !kept.Contains(id)).ToList()) _prisoners.Remove(gone);
+        foreach (var (id, prisoner) in _prisoners.Where(pair => !kept.Contains(pair.Key)).ToList())
+        {
+            if (double.IsNegativeInfinity(prisoner.LastCaged)) prisoner.LastCaged = world.GameHours;   // not known yet: an older save
+            else if (world.GameHours - prisoner.LastCaged >= KeepProgressHours) _prisoners.Remove(id);
+        }
         Publish();
     }
 
@@ -515,6 +524,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction) continue;
             if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } cold || SquadRegistry.IsAnimal(cold)) continue;
             var prisoner = Get(world.LastingIds.GetOrGive(cage.Occupant).Value);
+            if (tell) prisoner.LastCaged = world.GameHours;
             if (!prisoner.Ready) prisoner.Told = false;
             else if (tell && !prisoner.Told && !prisoner.Approved && !RecruitMod.Settings.RecruitWithoutAsking)
             {
@@ -547,16 +557,27 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
     PrisonerMode Handling(Prisoner prisoner) => prisoner.Mode == PrisonerMode.Follow ? _mode : prisoner.Mode;
 
-    // Who does the rounds: the jailers, or with none picked one person near an occupied cage, whoever has the least important
-    // work (not while another is on an errand)
+    // Who does the rounds: the jailers who can, and for cages none of them looks after (nobody picked, or they're dead, knocked out, locked up or
+    // out of range) one person nearby, whoever has the least important work (not while another helper is on an errand)
     List<CharacterId> Rounds(World world)
     {
-        if (_jailers.Count > 0) return [.. _jailers.Order().Select(id => world.LastingIds.Find(new LastingId(id))).Where(id => !id.IsNone)];
-        if (!RecruitMod.Settings.AutoJailer || _errands.Count > 0) return [];
         var cages = world.Fixtures.Cages.Where(c => !c.Rack && !c.Occupant.IsNone && c.Owner == world.Player.Faction).Select(c => c.Position).ToList();
         if (cages.Count == 0) return [];
-        var who = Closest(world, cages, RecruitMod.Settings.JailerRange, byWork: true);
-        return who.IsNone ? [] : [who];
+
+        var rounds = new List<CharacterId>();
+        foreach (ulong lasting in _jailers.Order())
+        {
+            var id = world.LastingIds.Find(new LastingId(lasting));
+            if (Cold(world, id) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } || Where(world, id) is not { } at) continue;
+            rounds.Add(id);
+            cages.RemoveAll(cage => Flat(at, cage) <= RecruitMod.Settings.JailerRange);
+        }
+
+        if (cages.Count == 0 || !RecruitMod.Settings.AutoJailer) return rounds;
+        if (_errands.Keys.Any(id => Cold(world, id) is not { } cold || !_jailers.Contains(cold.LastingId.Value))) return rounds;
+        var helper = Closest(world, cages, RecruitMod.Settings.JailerRange, byWork: true);
+        if (!helper.IsNone && !rounds.Contains(helper)) rounds.Add(helper);
+        return rounds;
     }
 
     // The free person of the player's closest to any of the places. By work: the idle first, then those training, on ordinary work, and at a
@@ -594,7 +615,8 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
     // Each idle jailer recruits whoever nearby is ready (when the setting says not to ask), then takes one prisoner in the player's cages: the nearest that needs food first, else the
     // nearest that needs first aid. Winning them over feeds them under the setting's hunger; breaking only when they'd pass out without. Food comes from their
-    // own bag, or from storage when that has something that suits better (cheaper for a ration); a first aid kit from their bag or storage
+    // own bag, or from storage when that has something that suits better (cheaper for a ration); a first aid kit from their bag or storage. With no
+    // food anywhere the player is told, and wounds are treated meanwhile
     void StepJailers(World world)
     {
         var firstAid = world.SystemOf<FirstAidSystem>();
@@ -607,6 +629,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
             (CharacterId Id, CharacterCold Cold, Vector3 Cage, bool Food, bool Ration)? best = null;
             float bestD = float.MaxValue;
+            bool? food = null;   // whether there is any to give, looked up once someone is hungry
             foreach (var cage in world.Fixtures.Cages)
             {
                 if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction || claimed.Contains(cage.Occupant)) continue;
@@ -629,6 +652,11 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
                 if (mode == PrisonerMode.Off) continue;
                 bool ration = mode == PrisonerMode.Break;
                 bool hungry = med.Hunger < (ration ? RationBelow(firstAid, prisonerCold) : MedicalState.MaxHunger * RecruitMod.Settings.JailerFeedBelow / 100f);
+                if (hungry && !(food ??= Carried(cold).Any(i => i.IsFood && i.Quantity > 0) || FindStore(world, jailer, i => i.IsFood, _ => 0) is not null))
+                {
+                    hungry = false;
+                    TellNoFood(world);
+                }
                 bool hurt = !hungry && RecruitMod.Settings.JailerTreats && world.GameHours - prisoner.LastTreatTry >= TreatRetryHours && AidNeed(firstAid, prisonerCold) > TreatAbove;
                 if (!hungry && !hurt) continue;
                 // food beats first aid; then the nearer
@@ -666,6 +694,14 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
                 if (Walk(world, jailer, kitStore.Position, errand)) _errands[jailer] = errand;
             }
         }
+    }
+
+    void TellNoFood(World world)
+    {
+        if (world.GameHours - _saidNoFood < NoFoodEveryHours) return;
+        _saidNoFood = world.GameHours;
+        world.PostAll("Your prisoners are hungry, and there's no food in storage for them.");
+        Trace("told: no food");
     }
 
     // The game knocks a starving character out under a hunger that depends on their toughness: 0.9 for the weakest, lower for tougher ones
@@ -783,7 +819,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     public void Write(Stream stream)
     {
         using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        writer.Write(5);
+        writer.Write(6);
         writer.Write(_prisoners.Count);
         foreach (var (id, prisoner) in _prisoners.OrderBy(pair => pair.Key))
         {
@@ -798,6 +834,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             writer.Write((byte)prisoner.Mode);
             writer.Write(prisoner.Approved);
             writer.Write(prisoner.Told);
+            writer.Write(prisoner.LastCaged);
         }
         writer.Write(_jailers.Count);
         foreach (ulong jailer in _jailers.Order()) writer.Write(jailer);
@@ -808,7 +845,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     {
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         int version = reader.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5)) return;
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return;
         int count = reader.ReadInt32();
         _prisoners.Clear();
         for (int i = 0; i < count; i++)
@@ -830,6 +867,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             if (version == 3 && reader.ReadBoolean()) prisoner.Mode = PrisonerMode.Break;   // was "Jailers: don't feed"
             if (version >= 4) prisoner.Mode = Known(reader.ReadByte(), PrisonerMode.Follow);
             if (version >= 5) (prisoner.Approved, prisoner.Told) = (reader.ReadBoolean(), reader.ReadBoolean());
+            if (version >= 6) prisoner.LastCaged = reader.ReadDouble();
         }
         _jailers.Clear();
         if (version >= 3)
