@@ -66,11 +66,11 @@ sealed class RecruitUi : IUiExtension
         var character = context.Character;
         if (character is { IsPlayer: true, Imprisoned: false, Animal: false } && character.LastingId.Value != 0)
         {
+            // The Meitou HUD shows this as plain text (a press does nothing there), so the right-click menu sets it too
             bool on = RecruitSystem.PublishedJailers.Contains(character.LastingId.Value);
             var who = character.Id;
             return [new UiCharacterLine("Jailer", on ? "On" : "Off", null,
-                on ? "Feeds and treats the prisoners in your cages by themselves. Click to turn off."
-                   : "Click to make them feed and treat the prisoners in your cages by themselves. Food and first aid kits come from storage.",
+                on ? "Looks after the prisoners in your cages." : "Make them a jailer in the right-click menu, or click here.",
                 () => context.Enqueue(new JailerCommand(who, !on) { Tick = context.Tick }))];
         }
         if (character is null || !character.Imprisoned || character.IsPlayer || character.Animal) return [];
@@ -94,6 +94,7 @@ sealed class RecruitUi : IUiExtension
     static IEnumerable<UiMenuVerb> MenuRows(UiMenuTargetContext context)
     {
         if (context.Target.Kind != UiMenuTargetKind.Character || context.Target.Character is not { } prisoner) return [];
+        if (prisoner is { IsPlayer: true, Imprisoned: false, Animal: false }) return JailerRows(context, prisoner);
         if (!prisoner.Imprisoned || prisoner.IsPlayer || prisoner.Animal || prisoner.Body is { Dead: true }) return [];
         if (Snapshot is not { } snapshot || !InPlayerCage(snapshot, prisoner)) return [];
 
@@ -101,10 +102,12 @@ sealed class RecruitUi : IUiExtension
         if (feeder.IsNone) return [];
         var verbs = new List<UiMenuVerb> { new("Feed", () => context.Enqueue(new FeedCommand(feeder, prisoner.Id) { Tick = context.Tick })) };
 
-        // Jailers feed every hungry prisoner unless told to leave this one to starve (the Despair path)
-        bool starved = prisoner.LastingId.Value != 0 && RecruitSystem.PublishedStarved.Contains(prisoner.LastingId.Value);
-        verbs.Add(new(starved ? "Jailers: feed again" : "Jailers: don't feed",
-            () => context.Enqueue(new StarveCommand(prisoner.Id, !starved) { Tick = context.Tick })));
+        // How jailers handle this one: a switch to the other way, for this prisoner only
+        var mode = RecruitSystem.ModeOf(prisoner.LastingId.Value);
+        if (mode != PrisonerMode.WinOver) verbs.Add(ModeRow("Jailers: win over", PrisonerMode.WinOver));
+        if (mode != PrisonerMode.Break) verbs.Add(ModeRow("Jailers: break", PrisonerMode.Break));
+        UiMenuVerb ModeRow(string caption, PrisonerMode to) =>
+            new(caption, () => context.Enqueue(new PrisonerModeCommand(prisoner.Id, to) { Tick = context.Tick }));
 
         // Recruit without waiting for the game to open a conversation: ready once loyalty or despair reaches 100, otherwise the row shows how far
         var (loyalty, despair) = State(prisoner);
@@ -113,6 +116,16 @@ sealed class RecruitUi : IUiExtension
         else
             verbs.Add(new($"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
         return verbs;
+    }
+
+    // On your own people, once you have someone in a cage
+    static IEnumerable<UiMenuVerb> JailerRows(UiMenuTargetContext context, CharacterSnapshot person)
+    {
+        if (person.LastingId.Value == 0 || person.Body is { Dead: true } || Snapshot is not { } snapshot) return [];
+        if (!snapshot.Cages.Any(cage => !cage.Occupant.IsNone && cage.Owner == snapshot.Viewer.Faction)) return [];
+        bool on = RecruitSystem.PublishedJailers.Contains(person.LastingId.Value);
+        return [new UiMenuVerb(on ? "Stop being jailer" : "Make jailer",
+            () => context.Enqueue(new JailerCommand(person.Id, !on) { Tick = context.Tick }))];
     }
 
     static bool InPlayerCage(WorldSnapshot snapshot, CharacterSnapshot character) =>

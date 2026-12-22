@@ -66,11 +66,16 @@ sealed class InviteCodec : ICommandCodec<InviteCommand>
     public InviteCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
 }
 
-// Turns the Jailer job on or off for one of the player's characters: a jailer feeds and treats the prisoners in the player's cages by itself
-public sealed record JailerCommand(CharacterId Who, bool On) : SimCommand;
+// How jailers handle a prisoner. Break: leaves them hungry, with just enough food to stay alive (Despair). WinOver: keeps them fed on the best
+// food there is (Loyalty). Off: leaves them alone. Follow: a prisoner without a mode of their own, handled the way all the others are.
+// The numbers are saved and shared with Work Manager, so they never change
+public enum PrisonerMode : byte { Off = 0, WinOver = 1, Break = 2, Follow = 3 }
 
-// Tells jailers to leave a prisoner unfed (the starve-to-break path) or to feed them again
-public sealed record StarveCommand(CharacterId Prisoner, bool On) : SimCommand;
+// Gives one of the player's characters the Jailer job or takes it away
+public sealed record JailerCommand(CharacterId Who, bool On) : SimCommand, IPausedCommand;
+
+// Sets how jailers handle one prisoner, or all of them (Prisoner is none)
+public sealed record PrisonerModeCommand(CharacterId Prisoner, PrisonerMode Mode) : SimCommand, IPausedCommand;
 
 sealed class JailerCodec : ICommandCodec<JailerCommand>
 {
@@ -83,13 +88,19 @@ sealed class JailerCodec : ICommandCodec<JailerCommand>
     public JailerCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
 }
 
-sealed class StarveCodec : ICommandCodec<StarveCommand>
+sealed class PrisonerModeCodec : ICommandCodec<PrisonerModeCommand>
 {
-    public void Write(BinaryWriter writer, StarveCommand command)
+    public void Write(BinaryWriter writer, PrisonerModeCommand command)
     {
         Ids.Write(writer, command.Prisoner);
-        writer.Write(command.On);
+        writer.Write((byte)command.Mode);
     }
 
-    public StarveCommand Read(BinaryReader reader, long tick) => new(Ids.Read(reader), reader.ReadBoolean()) { Tick = tick };
+    public PrisonerModeCommand Read(BinaryReader reader, long tick)
+    {
+        var who = Ids.Read(reader);
+        var mode = (PrisonerMode)reader.ReadByte();
+        if (!Enum.IsDefined(mode)) throw new InvalidDataException("Unknown prisoner mode.");
+        return new PrisonerModeCommand(who, mode) { Tick = tick };
+    }
 }

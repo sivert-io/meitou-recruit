@@ -21,13 +21,27 @@ public sealed class RecruitMod : IMod
         context.RegisterCommand("recruit.hire", new HireCodec());
         context.RegisterCommand("recruit.feed", new FeedCodec());
         context.RegisterCommand("recruit.jailer", new JailerCodec());
-        context.RegisterCommand("recruit.starve", new StarveCodec());
+        context.RegisterCommand("recruit.prisonermode", new PrisonerModeCodec());
         context.RegisterCommand("recruit.invite", new InviteCodec());
         context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
             build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
             SystemAnchor.End);
         context.AddFrame(frame => RecruitUi.Snapshot = frame.Snapshot);
         context.AddUi(new RecruitUi());
+        ShareJailers(context);
+    }
+
+    // Lets Work Manager show and set jailers in its window. A manifest dependency would refuse one of the mods when they're in the wrong load
+    // order, so the two share plain delegates through the process instead; without Work Manager nobody reads them
+    static void ShareJailers(ModContext context)
+    {
+        var process = AppDomain.CurrentDomain;
+        process.SetData("sivert.recruit.jailer.get", (Func<ulong, bool>)(id => RecruitSystem.PublishedJailers.Contains(id)));
+        process.SetData("sivert.recruit.jailer.set",
+            (Action<CharacterId, bool>)((who, on) => context.Enqueue(new JailerCommand(who, on) { Tick = context.Tick })));
+        process.SetData("sivert.recruit.mode.get", (Func<int>)(() => (int)RecruitSystem.PublishedMode));
+        process.SetData("sivert.recruit.mode.set",
+            (Action<int>)(mode => context.Enqueue(new PrisonerModeCommand(CharacterId.None, (PrisonerMode)mode) { Tick = context.Tick })));
     }
 }
 
@@ -47,7 +61,7 @@ public sealed class RecruitSettings
         Step = 0.1)]
     public double LoyaltyPerHour { get; set; } = 1.5;
 
-    [Setting("Feed bonus (%)", Hint = "Loyalty for feeding a prisoner yourself (once every 6 game hours)", Min = 0, Max = 30, Step = 1)]
+    [Setting("Feed bonus (%)", Hint = "Loyalty for feeding a prisoner plain food (once every 6 game hours). Better food gives up to 3 times as much", Min = 0, Max = 30, Step = 1)]
     public int FeedBonus { get; set; } = 6;
 
     [Setting("Heal bonus (%)", Hint = "Loyalty for treating a prisoner's wounds (once every 4 game hours)", Min = 0, Max = 30, Step = 1)]
@@ -57,7 +71,7 @@ public sealed class RecruitSettings
         Step = 0.5)]
     public double DespairPerHour { get; set; } = 4;
 
-    [Setting("Jailers feed below (%)", Hint = "Jailers bring food when a prisoner's hunger drops under this. 50% is where loyalty starts growing",
+    [Setting("Jailers feed below (%)", Hint = "When winning prisoners over, jailers bring food under this hunger. 50% is where loyalty starts growing",
         Min = 10, Max = 95, Step = 5)]
     public int JailerFeedBelow { get; set; } = 50;
 
@@ -65,7 +79,10 @@ public sealed class RecruitSettings
     public bool JailerTreats { get; set; } = true;
 
     [Setting("Jailers recruit at 100%", Hint = "A jailer recruits a prisoner by themselves as soon as Loyalty or Despair is full")]
-    public bool JailerAutoRecruit { get; set; }
+    public bool JailerRecruits { get; set; } = true;
+
+    [Setting("Always have a jailer", Hint = "With nobody picked as jailer, whoever is closest and free looks after your prisoners")]
+    public bool AutoJailer { get; set; } = true;
 
     [Setting("Jailer range", Hint = "How far from a cage a jailer still looks after it, so they don't walk home from across the map", Min = 500,
         Max = 10000, Step = 500)]

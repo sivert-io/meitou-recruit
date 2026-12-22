@@ -1,7 +1,7 @@
 [h1]Recruit[/h1]
 Three new ways to grow your faction: pay people to join, win over the prisoners you treat well, or starve them until they break.
 
-[b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1.
+[b]Needs Meitou[/b], the open-source Kenshi client. Tested on Meitou 0.39.1 and 0.44.1.
 
 [hr][/hr]
 
@@ -10,8 +10,8 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 [*][b]Hire anyone.[/b] Any human who isn't hostile can be paid to join. Better fighters cost more, and so does a bigger faction. Animals can't be bought.
 [*][b]Win over prisoners.[/b] Keep them fed and treated in your cages and their Loyalty grows.
 [*][b]Or break them.[/b] Starve them and Despair grows instead. Either at 100% and they join.
-[*][b]Feed by hand.[/b] Your character gives them the cheapest food they carry, so the good food stays with you. Your character will fetch food if they have none in their inventory.
-[*][b]Jailers.[/b] Give someone the Jailer job and they feed and bandage your prisoners by themselves.
+[*][b]Feed by hand.[/b] Your character will fetch food if they have none in their inventory. Better food gives more Loyalty.
+[*][b]Jailers.[/b] Your people feed, bandage and recruit prisoners by themselves. They can break them or win them over.
 [*][b]Your numbers.[/b] Prices, loyalty speed and jailer behaviour are all sliders in Settings, Mods.
 [/list]
 
@@ -34,17 +34,21 @@ You can also Talk To them. The Recruit reply shows how far along they are, and l
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_3_talk.png[/img]
 
 [h3]Let a jailer do it[/h3]
-Open one of your people's character panel and click the [b]Jailer[/b] line. They'll feed hungry prisoners and bandage hurt ones, using food and first aid kits from storage.
+Whoever is closest and free keeps your prisoners alive until they break, then recruits them. You don't have to set anything up.
 
-To break a prisoner instead, right-click them and pick [b]Jailers: don't feed[/b].
+[list]
+[*]To pick who does it, right-click one of your people and choose [b]Make jailer[/b].
+[*]To win a prisoner over instead, right-click them and choose [b]Jailers: win over[/b]. They get the best food you have, and better food gives more Loyalty.
+[*]With [b]Meitou Work Manager[/b] you set both for everyone at once: open the Work window and click [b]Jailers[/b].
+[/list]
 
 [hr][/hr]
 
 [h2]Good to know[/h2]
 [list]
 [*]Feeding and treating a prisoner yourself speeds up Loyalty. Starving or hurting them drags it down.
-[*]Watch a starving prisoner's health. Starvation can kill.
-[*]If every squad is full, a prisoner leaves the cage but can't join. Make room first.
+[*]Starvation can kill. Keep some food in storage so your jailers can stop that.
+[*]If every squad is full, prisoners stay in the cage until you make room.
 [*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
 [/list]
 
