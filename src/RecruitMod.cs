@@ -93,6 +93,9 @@ public sealed class RecruitSettings
     [Setting("Recruit without asking", Hint = "On: a jailer recruits every prisoner as soon as Loyalty or Despair is full. Off: you're told, and you decide")]
     public bool RecruitWithoutAsking { get; set; }
 
+    [Setting("Give recruits a name", Hint = "Someone called \"Dust Bandit\" gets a random name from the game's own list when they join you. Characters with a name keep it")]
+    public bool NameRecruits { get; set; } = true;
+
     [Setting("Always have a jailer", Hint = "With nobody picked as jailer, someone nearby looks after your prisoners: whoever is idle first, people at a bench last")]
     public bool AutoJailer { get; set; } = true;
 

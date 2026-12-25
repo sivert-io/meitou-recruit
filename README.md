@@ -8,7 +8,7 @@ Grow your faction three ways: hire anyone for a steep price, win over the prison
 
 | | |
 |---|---|
-| **Tested on** | Meitou 0.39.1 and 0.44.1 |
+| **Tested on** | Meitou 0.39 to 0.45 |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
 An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
@@ -62,6 +62,8 @@ Don't want to wait around? Pick **Recruit when ready** and they join by themselv
 You can also **Talk To** them. The **[Recruit]** reply shows how far along they are, and lets them join once they're ready.
 
 ![The Recruit reply when talking to a prisoner](images/rc_3_talk.png)
+
+**They get a name.** When a "Dust Bandit" joins you, hired or from a cage, they get a random name from the game's own list. Characters who already have a name keep it. You can turn this off in the settings.
 
 **To let your people do it:** you don't have to do anything. Someone nearby keeps your prisoners hungry but awake until they break, and you decide who gets to join. To pick who does it, or to win prisoners over instead, see [Jailers](#jailers).
 
@@ -147,6 +149,7 @@ For jailers:
 |---|---|---|
 | Jailers feed below | 50% | Hunger under which prisoners being won over get food. 50% is where loyalty starts growing. |
 | Jailers treat wounds | On | Jailers also bandage hurt prisoners. |
+| Give recruits a name | On | Someone called "Dust Bandit" gets a random name when they join. |
 | Always have a jailer | On | With no picked jailer able to do it, someone nearby does the job, idle people first. |
 | Prisoner food limit | 800 | When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else. |
 | Recruit without asking | Off | Jailers recruit every prisoner as soon as Loyalty or Despair is full, without asking you. |

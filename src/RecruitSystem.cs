@@ -123,7 +123,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
                 SetJailer(world, new JailerCommand(world.Characters.IdOf(slot), true) { Tick = world.Tick });
             }
             Trace($"test: asked {asked}, {without} without a lasting id, {_jailers.Count} became jailers");
-            if (TestMode is "auto" or "autowin" or "approve") _jailers.Clear();
+            if (TestMode is "auto" or "autowin" or "approve" or "names") _jailers.Clear();
             _mode = TestMode is "1" or "autowin" ? PrisonerMode.WinOver : PrisonerMode.Break;
             _testSeeded = true;
             var market = trade?.Market(world);
@@ -136,16 +136,16 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         if (Testing && !_testEdged && world.Fixtures.Cages.Any(c => !c.Occupant.IsNone && c.Owner == world.Player.Faction))
         {
             _testEdged = true;
-            float close = 98;
+            float close = TestMode == "names" ? 100 : 98;
             foreach (var cage in world.Fixtures.Cages)
             {
                 if (cage.Occupant.IsNone || cage.Owner != world.Player.Faction || Cold(world, cage.Occupant) is not { Medical: { } body } held) continue;
                 var one = Get(world.LastingIds.GetOrGive(cage.Occupant).Value);
-                one.Approved = TestMode == "approve";
+                one.Approved = TestMode is "approve" or "names";
                 if (_mode == PrisonerMode.Break) (body.Hunger, one.Despair) = (0.36f, close);
                 else one.Loyalty = close;
                 Trace($"edge: {held.Name} at {close}");
-                close = 40;
+                if (TestMode != "names") close = 40;
             }
         }
         if (_errands.Count > 0) StepErrands(world);
@@ -258,6 +258,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             return;
         }
 
+        string was = npc.Name;
         if (!Join(world, command.Npc, talker))
         {
             Say(world, command.Talker, NoRoomLine, onlyWhenFree: false);
@@ -266,7 +267,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         }
 
         world.Player.Money -= command.Price;
-        context.Log($"hired {npc.Name} for {command.Price} cats");
+        context.Log($"hired {was}{Named(was, npc)} for {command.Price} cats");
     }
 
     void Feed(World world, FeedCommand command)
@@ -741,6 +742,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         // The engine won't add someone still in a cage, so the cage is opened first; not when no squad has room, or they'd walk off free
         if (!Room(world, talker, command.Talker)) return;
         world.Fixtures.Release(world, command.Prisoner, world.Player.Faction);
+        string was = prisonerCold.Name;
         if (!Join(world, command.Prisoner, talker))
         {
             context.Log($"{prisonerCold.Name} was let out but every squad or the faction is full");
@@ -749,7 +751,31 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
         _prisoners.Remove(id);
         Publish();
-        context.Log(command.Broken ? $"{prisonerCold.Name} swore themselves to you after being broken" : $"{prisonerCold.Name} joined after being won over");
+        string who = was + Named(was, prisonerCold);
+        Trace(command.Broken ? $"{who} swore themselves to you after being broken" : $"{who} joined after being won over");
+    }
+
+    static string Named(string was, CharacterCold cold) => cold.Name == was ? "" : $", now {cold.Name},";
+
+    // "Dust Bandit" gets a name of their own from the game's lists. Someone the game already named, or who is one of a kind, keeps theirs.
+    // The roll follows from the world and the person, so it comes out the same for everyone in a shared world
+    void GiveName(World world, CharacterCold cold)
+    {
+        if (!RecruitMod.Settings.NameRecruits || population?.Data is not { Appearances: { } names } data) return;
+        if (data.Db.Find(cold.RecordId) is not { } record || record.GetBool("named") || UniqueCharacters.IsUnique(record)) return;
+        if (cold.Name != record.Name) return;       // renamed already
+
+        var taken = new HashSet<string>();
+        for (int slot = 0; slot < world.Characters.HighWater; slot++)
+            if (world.Characters.Cold(slot) is { IsPlayer: true } own) taken.Add(own.Name);
+        for (ulong attempt = 0; attempt < 20; attempt++)
+        {
+            ulong roll = Rng.Hash(world.Seed, cold.LastingId.Value << 8 | attempt, RngPurpose.Name);
+            if (names.RandomName(cold.Appearance?.Female ?? false, roll) is not { } name) return;
+            if (taken.Contains(name)) continue;
+            cold.Name = name;
+            return;
+        }
     }
 
     const string NoRoomLine = "There's no room in any of our squads.";
@@ -775,7 +801,18 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     bool Join(World world, CharacterId who, CharacterCold talker)
     {
         if (population is null) return false;
-        if (population.JoinPlayerSquad(world, who, talker.SquadId)) return true;
+        if (JoinAny(world, who, talker) is false) return false;
+        if (Cold(world, who) is { } cold)
+        {
+            world.LastingIds.GetOrGive(who);
+            GiveName(world, cold);
+        }
+        return true;
+    }
+
+    bool JoinAny(World world, CharacterId who, CharacterCold talker)
+    {
+        if (population!.JoinPlayerSquad(world, who, talker.SquadId)) return true;
         foreach (var squad in world.Squads.All.Where(s => s.Faction == talker.Faction && s.Id != talker.SquadId).OrderBy(s => s.Id))
         {
             if (population.JoinPlayerSquad(world, who, squad.Id)) return true;
@@ -804,8 +841,8 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     }
 
     // The test switch's trace: the game log, plus jailer-test.txt in the mod's folder (the headless checker hides the log while it runs)
-    static readonly string? TestMode = Environment.GetEnvironmentVariable("MEITOU_RECRUIT_JAILERS");   // "1": win over, "break": break, "auto" and "autowin": the same with nobody picked, "approve": "auto" with everyone approved
-    static readonly bool Testing = TestMode is "1" or "break" or "auto" or "autowin" or "approve";
+    static readonly string? TestMode = Environment.GetEnvironmentVariable("MEITOU_RECRUIT_JAILERS");   // "1": win over, "break": break, "auto" and "autowin": the same with nobody picked, "approve": "auto" with everyone approved, "names": the same with everyone ready to join
+    static readonly bool Testing = TestMode is "1" or "break" or "auto" or "autowin" or "approve" or "names";
     void Trace(string message)
     {
         context.Log(message);

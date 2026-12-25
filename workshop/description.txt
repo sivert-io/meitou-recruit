@@ -1,7 +1,7 @@
 [h1]Recruit[/h1]
 Three new ways to grow your faction: pay people to join, win over the prisoners you treat well, or starve them until they break.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39.1 and 0.44.1.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39 to 0.45.
 
 [hr][/hr]
 
@@ -22,6 +22,7 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 [*][b]Or break them.[/b] Starve them and Despair grows instead. Either at 100% and they join.
 [*][b]Feed by hand.[/b] Your character will fetch food if they have none in their inventory. Better food gives more Loyalty.
 [*][b]Jailers.[/b] Your people feed and bandage prisoners by themselves. They can break them or win them over, and you're told when someone is ready to join.
+[*][b]Names.[/b] A “Dust Bandit” who joins you gets a random name from the game's own list. You can turn it off.
 [*][b]Your numbers.[/b] Prices, loyalty speed and jailer behaviour are all sliders in Settings, Mods.
 [/list]
 
