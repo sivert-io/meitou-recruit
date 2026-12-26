@@ -81,14 +81,24 @@ Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see e
 
 [h2]My other mods[/h2]
 Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]Get them all in one collection.[/url]
-[list]
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227]Meitou Item Finder[/url][/b]: Type a name, and every chest, machine and person that has it lights up.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337]Meitou Alarm Bell[/url][/b]: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Outfitter[/url][/b]: One click, and everyone puts on the best gear you own.
-[/list]
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152][img]https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227][img]https://raw.githubusercontent.com/sivert-io/meitou-item-finder/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227]Meitou Item Finder[/url][/b]: Type a name, and every chest, machine and person that has it lights up.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337][img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337]Meitou Alarm Bell[/url][/b]: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442][img]https://raw.githubusercontent.com/sivert-io/meitou-raid-warning/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554][img]https://raw.githubusercontent.com/sivert-io/meitou-outfitter/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Outfitter[/url][/b]: One click, and everyone puts on the best gear you own.
 
 [hr][/hr]
 
