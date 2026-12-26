@@ -1,7 +1,7 @@
 [h1]Recruit[/h1]
 Three new ways to grow your faction: pay people to join, win over the prisoners you treat well, or starve them until they break.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.39 to 0.45, and 0.51.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.51.0.
 
 [hr][/hr]
 

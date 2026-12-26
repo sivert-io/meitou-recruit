@@ -7,7 +7,7 @@ Grow your faction three ways: hire anyone for a steep price, win over the prison
 | | |
 |---|---|
 | **Website** | [mods.sivert.io/recruit](https://mods.sivert.io/recruit) |
-| **Tested on** | Meitou 0.39 to 0.45, and 0.51 |
+| **Tested on** | Meitou 0.51.0 |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
 An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
