@@ -3,6 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DebugType>none</DebugType>
     <AssemblyName>Recruit</AssemblyName>
     <RootNamespace>Recruit</RootNamespace>
   </PropertyGroup>
