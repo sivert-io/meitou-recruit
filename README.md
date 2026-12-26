@@ -8,6 +8,7 @@ Grow your faction three ways: hire anyone for a steep price, win over the prison
 
 | | |
 |---|---|
+| **Website** | [mods.sivert.io/recruit](https://mods.sivert.io/recruit) |
 | **Tested on** | Meitou 0.39 to 0.45 |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
@@ -59,9 +60,7 @@ Don't want to wait around? Pick **Recruit when ready** and they join by themselv
 
 ![Loyalty and Despair in the right-click menu](images/rc_2_loyalty.jpg)
 
-You can also **Talk To** them. The **[Recruit]** reply shows how far along they are, and lets them join once they're ready.
-
-![The Recruit reply when talking to a prisoner](images/rc_3_talk.png)
+You can also **Talk To** them. If they're in the mood to talk, the **[Recruit]** reply shows how far along they are, and lets them join once they're ready.
 
 **They get a name.** When a "Dust Bandit" joins you, hired or from a cage, they get a random name from the game's own list. Characters who already have a name keep it. You can turn this off in the settings.
 
@@ -185,7 +184,7 @@ For jailers:
 
 ## My other mods
 
-Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187) Or see them all at [mods.sivert.io](https://mods.sivert.io).
 
 [![Meitou Work Manager](https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg)](https://github.com/sivert-io/meitou-work-manager)
 

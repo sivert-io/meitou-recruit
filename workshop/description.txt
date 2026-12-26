@@ -41,8 +41,7 @@ Talk to any human who isn't hostile and pick the Recruit reply: “Join me. I'll
 [b]3.[/b] The same menu shows their [b]Loyalty[/b] and [b]Despair[/b]. When either reaches 100%, the row turns into [b]Recruit[/b]. Click it and they join.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
 
-You can also Talk To them. The Recruit reply shows how far along they are, and lets them join once they're ready.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_3_talk.png[/img]
+You can also Talk To them. If they're in the mood to talk, the Recruit reply shows how far along they are, and lets them join once they're ready.
 
 [h3]Let a jailer do it[/h3]
 Someone nearby keeps your prisoners hungry but awake until they break. You're told when one is ready, and you decide if they join. You don't have to set anything up.
@@ -90,5 +89,6 @@ Each mod works on its own. They do a bit more together. [url=https://steamcommun
 
 [hr][/hr]
 
-Full guide and source: [url=https://github.com/sivert-io/meitou-recruit]github.com/sivert-io/meitou-recruit[/url]
+Guide with pictures and clips: [url=https://mods.sivert.io/recruit]mods.sivert.io/recruit[/url]
+Source: [url=https://github.com/sivert-io/meitou-recruit]github.com/sivert-io/meitou-recruit[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.
