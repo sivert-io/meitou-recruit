@@ -4,8 +4,6 @@
 
 Grow your faction three ways: hire anyone for a steep price, win over the prisoners you treat well, or starve them until they break.
 
-<!-- screenshot: images/hire.png (a conversation with the "[Recruit] Join me. I'll pay you X cats." reply) -->
-
 | | |
 |---|---|
 | **Website** | [mods.sivert.io/recruit](https://mods.sivert.io/recruit) |
@@ -184,12 +182,28 @@ For jailers:
 
 ## My other mods
 
-Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187) Or see them all at [mods.sivert.io](https://mods.sivert.io).
+Each mod works on its own. [Get them all in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187) Or see them all at [mods.sivert.io](https://mods.sivert.io).
 
 [![Meitou Work Manager](https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg)](https://github.com/sivert-io/meitou-work-manager)
 
-**[Meitou Work Manager](https://github.com/sivert-io/meitou-work-manager)**: Puts everyone in your base on the job they're best at. Adds a Jailers page with every prisoner in one list.
+**[Meitou Work Manager](https://github.com/sivert-io/meitou-work-manager)**: Puts everyone in your base on the job they're best at.
 
 [![Meitou Alt Overview](https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg)](https://github.com/sivert-io/meitou-alt-overview)
 
-**[Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview)**: Hold Alt to see what every farm and machine is doing. Shows Loyalty and Despair over each cage.
+**[Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview)**: Hold Alt to see what every farm and machine is doing.
+
+[![Meitou Item Finder](https://raw.githubusercontent.com/sivert-io/meitou-item-finder/main/images/banner.jpg)](https://github.com/sivert-io/meitou-item-finder)
+
+**[Meitou Item Finder](https://github.com/sivert-io/meitou-item-finder)**: Type a name, and every chest, machine and person that has it lights up.
+
+[![Meitou Alarm Bell](https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/banner.jpg)](https://github.com/sivert-io/meitou-alarm-bell)
+
+**[Meitou Alarm Bell](https://github.com/sivert-io/meitou-alarm-bell)**: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
+
+[![Meitou Raid Warning](https://raw.githubusercontent.com/sivert-io/meitou-raid-warning/main/images/banner.jpg)](https://github.com/sivert-io/meitou-raid-warning)
+
+**[Meitou Raid Warning](https://github.com/sivert-io/meitou-raid-warning)**: See who's coming to your base, how many they are and when they get there.
+
+[![Meitou Outfitter](https://raw.githubusercontent.com/sivert-io/meitou-outfitter/main/images/banner.jpg)](https://github.com/sivert-io/meitou-outfitter)
+
+**[Meitou Outfitter](https://github.com/sivert-io/meitou-outfitter)**: One click, and everyone puts on the best gear you own.
