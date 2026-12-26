@@ -574,6 +574,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         {
             var id = world.LastingIds.Find(new LastingId(lasting));
             if (Cold(world, id) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } || Where(world, id) is not { } at) continue;
+            if (Resting(Cold(world, id)!)) continue;
             rounds.Add(id);
             cages.RemoveAll(cage => Flat(at, cage) <= RecruitMod.Settings.JailerRange);
         }
@@ -597,6 +598,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         {
             if (table.Cold(slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, InCombat: false, Medical: { Unconscious: false } } cold) continue;
             if (cold.Faction != world.Player.Faction || SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || cold.OrderQueue.Front is not null) continue;
+            if (byWork && Resting(cold)) continue;
             int work = byWork ? Work(world, cold, (CharacterTask)table.Next[slot].Task) : 0;
             float d = places.Min(at => Flat(table.Next[slot].Position, at));
             if (work > AtBench || d >= range || work > bestWork || work == bestWork && d >= bestD) continue;
@@ -604,6 +606,9 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         }
         return best;
     }
+
+    // All their jobs are switched off, by the player or by the Alarm Bell mod while people hide: no rounds either
+    static bool Resting(CharacterCold cold) => (cold.Orders & CharacterOrders.AllJobsOff) != 0;
 
     const int AtBench = 4;
 
