@@ -36,10 +36,10 @@ Talk to any human who isn't hostile and pick the Recruit reply: “Join me. I'll
 [b]1.[/b] Put them in one of your own cages.
 
 [b]2.[/b] Select one of your people, right-click the prisoner and pick [b]Feed[/b].
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_1_feed.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_1_feed.jpg[/img]
 
 [b]3.[/b] The same menu shows their [b]Loyalty[/b] and [b]Despair[/b]. When either reaches 100%, the row turns into [b]Recruit[/b]. Click it and they join.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
 
 You can also Talk To them. The Recruit reply shows how far along they are, and lets them join once they're ready.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_3_talk.png[/img]
@@ -48,10 +48,10 @@ You can also Talk To them. The Recruit reply shows how far along they are, and l
 Someone nearby keeps your prisoners hungry but awake until they break. You're told when one is ready, and you decide if they join. You don't have to set anything up.
 
 [b]Want to pick who does it?[/b] With a prisoner in one of your cages, right-click one of your own people and choose [b]Make jailer[/b]. If they can't do it, someone nearby takes over.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_5_make_jailer.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_5_make_jailer.jpg[/img]
 
 [b]Want to win a prisoner over instead?[/b] Right-click the prisoner and choose [b]Jailers: win over[/b]. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_4_win_over.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_4_win_over.jpg[/img]
 
 [b]Don't want to be asked?[/b] Right-click the prisoner and choose [b]Recruit when ready[/b]. They join by themselves at 100%.
 

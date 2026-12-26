@@ -49,7 +49,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 **2.** Keep them fed. Select one of your people, right-click the prisoner and pick **Feed**. Your character will fetch food if they have none in their inventory.
 
-![Feed in the right-click menu](images/rc_1_feed.png)
+![Feed in the right-click menu](images/rc_1_feed.jpg)
 
 **3.** Treat their wounds too (bandage, splint). It speeds things up.
 
@@ -57,7 +57,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 Don't want to wait around? Pick **Recruit when ready** and they join by themselves at 100%.
 
-![Loyalty and Despair in the right-click menu](images/rc_2_loyalty.png)
+![Loyalty and Despair in the right-click menu](images/rc_2_loyalty.jpg)
 
 You can also **Talk To** them. The **[Recruit]** reply shows how far along they are, and lets them join once they're ready.
 
@@ -67,7 +67,7 @@ You can also **Talk To** them. The **[Recruit]** reply shows how far along they 
 
 **To let your people do it:** you don't have to do anything. Someone nearby keeps your prisoners hungry but awake until they break, and you decide who gets to join. To pick who does it, or to win prisoners over instead, see [Jailers](#jailers).
 
-![Jailers: win over in the right-click menu](images/rc_4_win_over.png)
+![Jailers: win over in the right-click menu](images/rc_4_win_over.jpg)
 
 ## Hiring
 
@@ -120,7 +120,7 @@ Both treat wounds, with a first aid kit from storage if the jailer has none.
 
 **Without it:** right-click one of your people and pick **Make jailer**. The row shows up once you have a prisoner in a cage.
 
-![Make jailer in the right-click menu](images/rc_5_make_jailer.png)
+![Make jailer in the right-click menu](images/rc_5_make_jailer.jpg)
 
 **For one prisoner:** right-click them and pick **Jailers: win over** or **Jailers: break**. The rest stay on the mode you chose.
 
