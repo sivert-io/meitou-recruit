@@ -10,8 +10,9 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 [*]Get [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] if you don't have it. This mod does nothing in normal Kenshi.
 [*]Subscribe here.
 [*]Turn on [b]Recruit[/b] in the Meitou launcher's mod list.
-[*]Start with [b]Play[/b] and load your save. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
+[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
 [/olist]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/launcher.jpg[/img]
 
 [hr][/hr]
 
@@ -70,7 +71,7 @@ Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see e
 
 [h2]Something not working?[/h2]
 [list]
-[*]Check that the mod is on in the launcher, and that you started with Play.
+[*]Check that the mod is on in the launcher, and that you started with [b]Main menu[/b], not Continue.
 [*]No [b]Make jailer[/b] when you right-click your own people? You need a prisoner in one of your own cages first.
 [*]No Recruit reply? The person can't be hostile to you, and animals can't be hired.
 [*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-recruit/issues]report it on GitHub[/url].
