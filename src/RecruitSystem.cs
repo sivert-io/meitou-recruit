@@ -65,6 +65,19 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     internal static volatile IReadOnlyList<(CharacterId Who, string Name, int Mode, bool Approved, bool Out, float Hunger, float Loyalty, float Despair, float HoursLeft)>
         PublishedRows = [];
 
+    // Every skeleton around. They don't eat and time means nothing to them, so only repairs win them over
+    internal static volatile IReadOnlySet<CharacterId> PublishedSkeletons = new HashSet<CharacterId>();
+
+    static void FindSkeletons(World world)
+    {
+        var found = new HashSet<CharacterId>();
+        for (int slot = 0; slot < world.Characters.HighWater; slot++)
+            if (world.Characters.Cold(slot) is { DiedTick: < 0 } cold && IsSkeleton(cold)) found.Add(world.Characters.IdOf(slot));
+        PublishedSkeletons = found;
+    }
+
+    static bool IsSkeleton(CharacterCold cold) => cold.Race is { IsRobot: true };
+
     readonly Dictionary<ulong, Prisoner> _prisoners = [];
     bool _recruitNow;   // someone was approved since the last tick
     readonly HashSet<ulong> _jailers = [];
@@ -78,9 +91,9 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     const double NoRoomEveryHours = 6;
     double _saidNoRoom = double.NegativeInfinity;
     const double NoFoodEveryHours = 12;
-    double _saidNoFood = double.NegativeInfinity;
+    double _saidNoFood = double.NegativeInfinity, _saidNoParts = double.NegativeInfinity;
     const double KeepProgressHours = 24;   // out of the cage for this long (carried to another, treated, escaped) before their progress is lost
-    const int KitFunction = 1;          // ItemInfo.FirstAidKitFunction
+    const int KitFunction = 1, RobotKitFunction = 12;       // ItemInfo.FirstAidKitFunction and RobotKitFunction
 
     // A feeder with no food walks to the nearest store of the player's that holds some, takes the cheapest unit, then walks to the cage and
     // feeds the prisoner. Not saved: a load drops errands in progress
@@ -104,6 +117,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     {
         _lastHour = world.GameHours;
         Publish();
+        FindSkeletons(world);
         LookOver(world, tell: false);
     }
 
@@ -148,6 +162,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
                 if (TestMode != "names") close = 40;
             }
         }
+        if (world.Tick % 30 == 0) FindSkeletons(world);
         if (_errands.Count > 0) StepErrands(world);
         if (_recruitNow || world.Tick % JailerEveryTicks == 0) RecruitApproved(world);
         if (world.Tick % JailerEveryTicks == 0)
@@ -171,6 +186,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             kept.Add(id);
             var prisoner = Get(id);
             prisoner.LastCaged = world.GameHours;
+            if (IsSkeleton(cold)) continue;
 
             float level = CombatLevel(cold);
             double perHour = RecruitMod.Settings.LoyaltyPerHour * Rules.LoyaltySpeed(level);
@@ -224,6 +240,15 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         if (change.Kind != HealthChangeKind.FirstAid || change.After <= change.Before) return;
         if (Cold(world, change.Character) is not { IsImprisoned: true } cold || cold.LastingId.Value == 0) return;
         if (!_prisoners.TryGetValue(cold.LastingId.Value, out var prisoner)) return;
+        if (IsSkeleton(cold))
+        {
+            // Repaired all the way is won over all the way: each bit fixed counts for its share of what was still broken
+            if (change.Value != HealthValue.Bandage || prisoner.Loyalty >= 100) return;
+            float left = cold.Medical is { } med ? med.BandageRoom(cold.Race!, true) : 0, done = change.After - change.Before;
+            prisoner.Loyalty = left <= MedicalState.FirstAidThreshold ? 100 : MathF.Min(99, prisoner.Loyalty + (100 - prisoner.Loyalty) * done / (done + left));
+            Publish();
+            return;
+        }
         if (world.GameHours - prisoner.LastHealed < HealCooldownHours) return;
 
         prisoner.LastHealed = world.GameHours;
@@ -250,7 +275,10 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
 
     void Hire(World world, HireCommand command)
     {
-        if (Cold(world, command.Npc) is not { IsPlayer: false, IsImprisoned: false, DiedTick: < 0 } npc || SquadRegistry.IsAnimal(npc)) return;
+        if (Cold(world, command.Npc) is not { IsPlayer: false, DiedTick: < 0 } npc || SquadRegistry.IsAnimal(npc)) return;
+        // A skeleton in your own cage can be paid too, since one with nothing broken can't be won over
+        bool caged = npc.IsImprisoned;
+        if (caged && !(IsSkeleton(npc) && InPlayerCage(world, npc))) return;
         if (Cold(world, command.Talker) is not { IsPlayer: true } talker) return;
         if (world.Player.Money < command.Price)
         {
@@ -258,6 +286,11 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             return;
         }
 
+        if (caged)
+        {
+            if (!Room(world, talker, command.Talker)) return;
+            world.Fixtures.Release(world, command.Npc, world.Player.Faction);
+        }
         string was = npc.Name;
         if (!Join(world, command.Npc, talker))
         {
@@ -267,6 +300,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
         }
 
         world.Player.Money -= command.Price;
+        if (caged && _prisoners.Remove(npc.LastingId.Value)) Publish();
         context.Log($"hired {was}{Named(was, npc)} for {command.Price} cats");
     }
 
@@ -274,7 +308,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     {
         if (Cold(world, command.Feeder) is not { IsPlayer: true, Inventory: not null }) return;
         if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0, Medical: not null } prisonerCold) return;
-        if (!InPlayerCage(world, prisonerCold)) return;
+        if (!InPlayerCage(world, prisonerCold) || IsSkeleton(prisonerCold)) return;
         _errands.Remove(command.Feeder);
 
         if (FeedFromBag(world, command.Feeder, command.Prisoner)) return;
@@ -417,20 +451,20 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             if (!errand.AtCage)
             {
                 bool taken = StorePosition(world, errand.Store) is { } at && Flat(here, at) <= StoreReach
-                    && Take(world, cold, errand.Store, errand.Kit ? IsKit : i => i.IsFood,
+                    && Take(world, cold, errand.Store, errand.Kit ? i => IsKitFor(i, prisonerCold) : i => i.IsFood,
                         Taste(world, best: !errand.Kit && !errand.Ration && Handling(Get(prisonerCold.LastingId.Value)) == PrisonerMode.WinOver));
                 if (!taken)
                 {
-                    Say(world, feeder, errand.Kit ? "Couldn't get a first aid kit." : "Couldn't get the food.", onlyWhenFree: false);
+                    Say(world, feeder, errand.Kit ? IsSkeleton(prisonerCold) ? "Couldn't get a repair kit." : "Couldn't get a first aid kit." : "Couldn't get the food.", onlyWhenFree: false);
                     _errands.Remove(feeder);
                     continue;
                 }
-                Trace($"{cold.Name} took {(errand.Kit ? "a first aid kit" : "food")} from {errand.Store}");
+                Trace($"{cold.Name} took {(errand.Kit ? IsSkeleton(prisonerCold) ? "a repair kit" : "a first aid kit" : "food")} from {errand.Store}");
                 if (errand.Kit)
                 {
                     // The game's own first aid order walks to the cage door and bandages them
                     _errands.Remove(feeder);
-                    world.GiveOrder(feeder, TaskType.FirstAidOrder, target: errand.Prisoner);
+                    world.GiveOrder(feeder, AidOrder(prisonerCold), target: errand.Prisoner);
                     continue;
                 }
                 errand.AtCage = true;
@@ -547,6 +581,7 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     float HoursLeft(Prisoner prisoner, MedicalState med, CharacterCold cold, GameConstants? constants)
     {
         if (prisoner.Ready) return 0;
+        if (IsSkeleton(cold)) return -1;
         var mode = Handling(prisoner);
         double speed = Rules.LoyaltySpeed(CombatLevel(cold));
         if (mode == PrisonerMode.Break || mode == PrisonerMode.Off && med.Hunger < 1)
@@ -661,13 +696,13 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
                 var mode = Handling(prisoner);
                 if (mode == PrisonerMode.Off) continue;
                 bool ration = mode == PrisonerMode.Break;
-                bool hungry = med.Hunger < (ration ? RationBelow(firstAid, prisonerCold) : MedicalState.MaxHunger * RecruitMod.Settings.JailerFeedBelow / 100f);
+                bool hungry = !IsSkeleton(prisonerCold) && med.Hunger < (ration ? RationBelow(firstAid, prisonerCold) : MedicalState.MaxHunger * RecruitMod.Settings.JailerFeedBelow / 100f);
                 if (hungry && !(food ??= Carried(cold).Any(i => i.IsFood && i.Quantity > 0) || FindStore(world, jailer, i => i.IsFood, _ => 0) is not null))
                 {
                     hungry = false;
                     TellNoFood(world);
                 }
-                bool hurt = !hungry && RecruitMod.Settings.JailerTreats && world.GameHours - prisoner.LastTreatTry >= TreatRetryHours && AidNeed(firstAid, prisonerCold) > TreatAbove;
+                bool hurt = !hungry && RecruitMod.Settings.JailerTreats && world.GameHours - prisoner.LastTreatTry >= TreatRetryHours && (IsSkeleton(prisonerCold) ? med.NeedsAid(prisonerCold.Race!, true) : AidNeed(firstAid, prisonerCold) > TreatAbove);
                 if (!hungry && !hurt) continue;
                 // food beats first aid; then the nearer
                 bool better = best is null || hungry && !best.Value.Food || hungry == best.Value.Food && d < bestD;
@@ -697,11 +732,17 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
             }
 
             Get(pick.Cold.LastingId.Value).LastTreatTry = world.GameHours;
-            if (Carried(cold).Any(i => IsKit(i) && i.Quantity > 0)) world.GiveOrder(jailer, TaskType.FirstAidOrder, target: pick.Id);
-            else if (FindStore(world, jailer, IsKit, Taste(world, best: false)) is { } kitStore)
+            bool Fits(ItemInstance i) => IsKitFor(i, pick.Cold);
+            if (Carried(cold).Any(i => Fits(i) && i.Quantity > 0)) world.GiveOrder(jailer, AidOrder(pick.Cold), target: pick.Id);
+            else if (FindStore(world, jailer, Fits, Taste(world, best: false)) is { } kitStore)
             {
                 var errand = new Errand { Prisoner = pick.Id, Store = kitStore.Id, Kit = true, Started = world.GameHours };
                 if (Walk(world, jailer, kitStore.Position, errand)) _errands[jailer] = errand;
+            }
+            else if (IsSkeleton(pick.Cold) && world.GameHours - _saidNoParts >= NoFoodEveryHours)
+            {
+                _saidNoParts = world.GameHours;
+                world.PostAll($"{pick.Cold.Name} needs repairs, and there's no skeleton repair kit in storage.");
             }
         }
     }
@@ -718,7 +759,9 @@ sealed class RecruitSystem(ModContext context, PopulationSystem? population, Dia
     static float RationBelow(FirstAidSystem? firstAid, CharacterCold c) => firstAid is null ? 0.93f
         : Math.Clamp(MedicalState.StarvationKoThreshold(firstAid.Constants, c.Stats?.ScaledToughness ?? 0, foodInStomach: false) + RationMargin, 0.2f, 0.95f);
 
-    static bool IsKit(ItemInstance item) => item.ItemFunction == KitFunction;
+    static bool IsKitFor(ItemInstance item, CharacterCold patient) => item.ItemFunction == (IsSkeleton(patient) ? RobotKitFunction : KitFunction);
+
+    static TaskType AidOrder(CharacterCold patient) => IsSkeleton(patient) ? TaskType.FirstAidRobot : TaskType.FirstAidOrder;
 
     // The game's own first aid need of a patient (bleeding and wounds a kit can treat)
     static float AidNeed(FirstAidSystem? firstAid, CharacterCold c) =>

@@ -63,6 +63,7 @@ Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see e
 [list]
 [*]Feeding and treating a prisoner yourself speeds up Loyalty. Starving or hurting them drags it down.
 [*]Starvation can kill. Keep some food in storage so your jailers can stop that. You get a message if there's none left.
+[*]Skeletons don't eat and don't mind waiting. Repair one with a skeleton repair kit to win it over, or pay it.
 [*]You can move a prisoner to another cage. They keep their progress for a day outside a cage.
 [*]If every squad is full, prisoners stay in the cage until you make room.
 [/list]

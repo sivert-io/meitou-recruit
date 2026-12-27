@@ -37,9 +37,11 @@ sealed class RecruitUi : IUiExtension
                     context.Leave();
                 })];
             }
+            if (loyalty < 100 && IsSkeleton(npc))
+                return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%. Repairs win a skeleton over, waiting doesn't.", context.Leave), HireReply(context, snapshot, npc, player)];
             if (loyalty < 100)   // not ready: show how far along they are, so the talk doesn't look broken
                 return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%, despair {despair:0}% (either at 100%).", context.Leave)];
-            return [new UiDialogueReply("[Recruit] You've been treated well here. Join us.", () =>
+            return [new UiDialogueReply(IsSkeleton(npc) ? "[Recruit] You're as good as new. Join us." : "[Recruit] You've been treated well here. Join us.", () =>
             {
                 context.Enqueue(new InviteCommand(npc.Id, player.Id) { Tick = context.Tick });
                 context.Leave();
@@ -48,19 +50,23 @@ sealed class RecruitUi : IUiExtension
 
         if (npc.HostileToPlayer || npc.Down) return [];
 
+        return [HireReply(context, snapshot, npc, player)];
+    }
+
+    static UiDialogueReply HireReply(UiDialogueContext context, WorldSnapshot snapshot, CharacterSnapshot npc, CharacterSnapshot player)
+    {
         long price = Rules.Price(Rules.CombatLevel(npc.StoredSkills), snapshot.FactionHeads);
         long money = snapshot.Viewer.Money;
-        if (money < price)
-        {
-            return [new UiDialogueReply($"[Recruit] Join me for {price:N0} cats. (You only have {money:N0}.)", () => { })];
-        }
+        if (money < price) return new UiDialogueReply($"[Recruit] Join me for {price:N0} cats. (You only have {money:N0}.)", () => { });
 
-        return [new UiDialogueReply($"[Recruit] Join me. I'll pay you {price:N0} cats.", () =>
+        return new UiDialogueReply($"[Recruit] Join me. I'll pay you {price:N0} cats.", () =>
         {
             context.Enqueue(new HireCommand(npc.Id, player.Id, price) { Tick = context.Tick });
             context.Leave();
-        })];
+        });
     }
+
+    static bool IsSkeleton(CharacterSnapshot character) => RecruitSystem.PublishedSkeletons.Contains(character.Id);
 
     static IEnumerable<UiCharacterLine> PanelLines(UiCharacterContext context)
     {
@@ -105,6 +111,7 @@ sealed class RecruitUi : IUiExtension
 
     static string ProgressTip(CharacterSnapshot character, float loyalty, float despair) =>
         loyalty >= 100 || despair >= 100 ? "Ready to join: right-click them and pick Recruit, or talk to them."
+        : IsSkeleton(character) ? "They join at 100%. Skeletons don't eat and don't mind waiting, so only repairs win them over. You need a skeleton repair kit."
         : "They join when either reaches 100%. Loyalty grows while they're fed and unhurt. Despair grows while they starve."
             + (RecruitSystem.ModeOf(character.LastingId.Value) switch
             {
@@ -122,12 +129,14 @@ sealed class RecruitUi : IUiExtension
 
         var feeder = context.Selected.FirstOrDefault(id => id != prisoner.Id);
         if (feeder.IsNone) return [];
-        var verbs = new List<UiMenuVerb> { new("Feed", () => context.Enqueue(new FeedCommand(feeder, prisoner.Id) { Tick = context.Tick })) };
+        bool skeleton = IsSkeleton(prisoner);
+        var verbs = new List<UiMenuVerb>();
+        if (!skeleton) verbs.Add(new("Feed", () => context.Enqueue(new FeedCommand(feeder, prisoner.Id) { Tick = context.Tick })));
 
         // How jailers handle this one: a switch to the other way, for this prisoner only
         var mode = RecruitSystem.ModeOf(prisoner.LastingId.Value);
-        if (mode != PrisonerMode.WinOver) verbs.Add(ModeRow("Jailers: win over", PrisonerMode.WinOver));
-        if (mode != PrisonerMode.Break) verbs.Add(ModeRow("Jailers: break", PrisonerMode.Break));
+        if (!skeleton && mode != PrisonerMode.WinOver) verbs.Add(ModeRow("Jailers: win over", PrisonerMode.WinOver));
+        if (!skeleton && mode != PrisonerMode.Break) verbs.Add(ModeRow("Jailers: break", PrisonerMode.Break));
         UiMenuVerb ModeRow(string caption, PrisonerMode to) =>
             new(caption, () => context.Enqueue(new PrisonerModeCommand(prisoner.Id, to) { Tick = context.Tick }));
 
@@ -143,7 +152,9 @@ sealed class RecruitUi : IUiExtension
                 verbs.Add(new(approved ? "Ask me before they join" : "Recruit when ready",
                     () => context.Enqueue(new ApproveCommand(prisoner.Id, !approved) { Tick = context.Tick })));
             }
-            verbs.Add(new($"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
+            if (skeleton && Rules.Price(Rules.CombatLevel(prisoner.StoredSkills), snapshot.FactionHeads) is var price && snapshot.Viewer.Money >= price)
+                verbs.Add(new($"Pay {price:N0} cats to join", () => context.Enqueue(new HireCommand(prisoner.Id, feeder, price) { Tick = context.Tick })));
+            verbs.Add(new(skeleton ? $"Loyalty {loyalty:0}%, repairs raise it" : $"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
         }
         return verbs;
     }

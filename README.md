@@ -104,6 +104,17 @@ Better food gives more loyalty. It goes by price: dried meat gives +6%, a meatwr
 
 **Feed** uses the food the selected person carries, in their inventory or backpack. If they carry none, they walk to your nearest storage with food, take some, walk back and feed the prisoner. A prisoner set to **Win over** gets the best food worth up to 800 cats, so your ration packs are saved for travel. They only get pricier food if there's nothing else. Anyone else gets the cheapest. Storage set to Forbidden for taking is skipped. Giving them another order on the way cancels it.
 
+## Skeletons
+
+Skeletons live for thousands of years and never eat, so a cage doesn't work on them the way it does on people.
+
+- Waiting does nothing. They gain no Loyalty by sitting in a cage, and hunger can't break them.
+- Repairs win them over. Every repair raises Loyalty, and when nothing is broken anymore it's at 100%.
+- It takes a skeleton repair kit. A normal first aid kit doesn't work on them. Jailers fetch one from storage and do it for you.
+- One with nothing to repair can't be won over, but you can pay it. Right-click it in the cage and pick **Pay X cats to join**.
+
+You can hire a free skeleton by talking to it, like anyone else.
+
 ## Jailers
 
 Jailers look after the prisoners in your cages by themselves. You're told when one is ready to join, and they wait in the cage until you say yes. There are two ways to do it:
