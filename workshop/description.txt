@@ -98,8 +98,8 @@ Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetai
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442][img]https://raw.githubusercontent.com/sivert-io/meitou-raid-warning/main/images/banner.jpg[/img][/url]
 [b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
 
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554][img]https://raw.githubusercontent.com/sivert-io/meitou-outfitter/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Outfitter[/url][/b]: One click, and everyone puts on the best gear you own.
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554][img]https://raw.githubusercontent.com/sivert-io/meitou-auto-equip/main/images/banner.jpg[/img][/url]
+[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Auto Equip[/url][/b]: One click, and everyone puts on the best gear you own.
 
 [hr][/hr]
 
