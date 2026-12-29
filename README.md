@@ -2,7 +2,7 @@
 
 # Meitou Recruit
 
-Grow your faction three ways: hire anyone for a steep price, win over the prisoners you treat well, or starve them until they break.
+Grow your faction three ways: hire people and pay them, win over the prisoners you treat well, or starve them until they break.
 
 | | |
 |---|---|
@@ -42,7 +42,11 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ## How to use it
 
-**To hire someone:** talk to any human who isn't hostile to you. Pick **"[Recruit] Join me. I'll pay you X cats."** If you can't afford it, the reply shows the price and what you have.
+**The first time you load a game,** the mod asks how hiring should work in it. Pick one and click **Save**. The game is paused until you do. You can change it later with the **Hiring** button, or in the **Mods** menu if you have more of my mods. See [Hiring](#hiring) for what each one does.
+
+![Pick how hiring should work: Simple, Wages or Realistic](images/hiring.jpg)
+
+**To hire someone:** talk to any human who isn't hostile to you and pick the **[Recruit]** reply. It says what they want. If you can't afford it, it also shows what you have.
 
 **To win over a prisoner:**
 
@@ -70,7 +74,36 @@ You can also **Talk To** them. If they're in the mood to talk, the **[Recruit]**
 
 ## Hiring
 
-Animals can't be bought. Everyone else has a price, and it climbs with how good a fighter they are and how big your faction already is.
+Animals can't be hired. Everyone else can, and you pick how it works for each game:
+
+| Mode | What they want | If you can't pay |
+|---|---|---|
+| **Simple** | One price, and they're yours for good. It goes up as your faction grows. | They don't join. |
+| **Wages** (recommended) | A small fee to join, then monthly pay until they settle in. | They complain and stop settling in, but they stay. |
+| **Realistic** | Like Wages, but they want more money. | They wait a few days, then leave with their gear. |
+
+If you close the window without picking, it's Simple.
+
+People you already have never ask for pay, and neither does anyone from your cages. Switch to Simple later and everyone you pay stays and works for free.
+
+### Wages and Realistic
+
+Better fighters want more, and so do people who are good at a trade like smithing or science. The size of your faction doesn't matter.
+
+| Recruit | Wages | Realistic |
+|---|---|---|
+| Weak drifter (level 5) | 2,800 now, 1,400 a month | 7,100 now, 3,600 a month |
+| Decent fighter (level 25) | 6,500 now, 3,200 a month | 28,400 now, 14,200 a month |
+| Elite (level 50) | 11,600 now, 5,800 a month | 75,100 now, 37,600 a month |
+
+- **Payday** is every 30 days, and it's paid by itself. You get a reminder 3 days before with what it will cost.
+- **Settling in** takes 120 days. Their pay drops the whole way there. At 100% they're one of you and work for free. Select them to see how far they are.
+- **If you miss a payday,** they get their money as soon as you have enough. Until then they don't settle in. In Realistic a new person leaves after 4 days. Someone who has settled in waits up to twice as long. You get a warning the day before.
+- **You can talk to them about pay.** Right-click them and ask for lower pay, or ask them to work for free. A new person says no. Someone who's been with you for a while might say yes. In Realistic you can also ask for a few more days when you're late.
+
+### Simple
+
+The price climbs with how good a fighter they are and how big your faction already is.
 
 | Recruit | Empty faction | 10 members | 20 members |
 |---|---|---|---|
@@ -161,7 +194,18 @@ Starving them drains loyalty too, so pick one path. Starvation can kill. Jailers
 
 ## Settings
 
-Every number above is a slider on the Settings screen's **Mods** page: hire base price, price per member, fighter price curve, loyalty per hour, feed bonus, heal bonus and despair per hour.
+The numbers are sliders on the Settings screen's **Mods** page: hire base price, price per member, fighter price curve, loyalty per hour, feed bonus, heal bonus and despair per hour.
+
+For people you pay:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Pay per month | 2,000 | What someone with no skills gets a month in Realistic. In Wages it's half of that or less. |
+| Up front | 20% | How much of the hire base price they want when they join. In Wages it's half of that or less. |
+| Days between paydays | 30 | Everyone is paid on the same day. |
+| Payday reminder | 3 days | How long before payday you get a reminder. |
+| Patience | 4 days | Realistic: how long a new person waits for late pay. |
+| Days to settle in | 120 | How long before they work for free. |
 
 **Everyone is different** (on by default) makes some prisoners tougher than others. Turn it off and they all take the same time.
 

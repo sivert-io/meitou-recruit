@@ -1,5 +1,5 @@
 [h1]Recruit[/h1]
-Three new ways to grow your faction: pay people to join, win over the prisoners you treat well, or starve them until they break.
+Three new ways to grow your faction: hire people, win over the prisoners you treat well, or starve them until they break.
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.53.0.
 
@@ -18,7 +18,8 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 
 [h2]Features[/h2]
 [list]
-[*][b]Hire anyone.[/b] Any human who isn't hostile can be paid to join. Better fighters cost more, and so does a bigger faction. Animals can't be bought.
+[*][b]Hire anyone.[/b] Any human who isn't hostile will join for the right price. Animals can't be hired.
+[*][b]Wages, if you want them.[/b] Pay once, or pay people every month until they settle in and work for free. You pick for each game.
 [*][b]Win over prisoners.[/b] Keep them fed and treated in your cages and their Loyalty grows.
 [*][b]Or break them.[/b] Starve them and Despair grows instead. Either at 100% and they join.
 [*][b]No two are the same.[/b] Some prisoners come round in half the time, others take twice as long. Someone who's hard to win over might be easy to break. Hold your mouse over their Loyalty to see.
@@ -33,7 +34,9 @@ Three new ways to grow your faction: pay people to join, win over the prisoners 
 
 [h2]How to use it[/h2]
 [h3]Hire someone[/h3]
-Talk to any human who isn't hostile and pick the Recruit reply: “Join me. I'll pay you X cats.”
+The first time you load a game, the mod asks how hiring should work. You can change it later with the [b]Hiring[/b] button.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/hiring.jpg[/img]
+Then talk to any human who isn't hostile and pick the Recruit reply. It says what they want.
 
 [h3]Win over a prisoner[/h3]
 [b]1.[/b] Put them in one of your own cages.
@@ -43,8 +46,6 @@ Talk to any human who isn't hostile and pick the Recruit reply: “Join me. I'll
 
 [b]3.[/b] The same menu shows their [b]Loyalty[/b] and [b]Despair[/b]. When either reaches 100%, the row turns into [b]Recruit[/b]. Click it and they join.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
-
-You can also Talk To them. If they're in the mood to talk, the Recruit reply shows how far along they are, and lets them join once they're ready.
 
 [h3]Let a jailer do it[/h3]
 Someone nearby keeps your prisoners hungry but awake until they break. You're told when one is ready, and you decide if they join. You don't have to set anything up.

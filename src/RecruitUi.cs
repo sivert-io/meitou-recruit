@@ -55,11 +55,13 @@ sealed class RecruitUi : IUiExtension
 
     static UiDialogueReply HireReply(UiDialogueContext context, WorldSnapshot snapshot, CharacterSnapshot npc, CharacterSnapshot player)
     {
-        long price = Rules.Price(Rules.CombatLevel(npc.StoredSkills), snapshot.FactionHeads);
+        var skill = Rules.Stored(npc.StoredSkills);
+        long price = Rules.Fee(skill, snapshot.FactionHeads), pay = Rules.Monthly(skill);
+        string offer = pay == 0 ? $"{price:N0} cats" : price == 0 ? $"{pay:N0} cats a month" : $"{price:N0} cats now and {pay:N0} a month";
         long money = snapshot.Viewer.Money;
-        if (money < price) return new UiDialogueReply($"[Recruit] Join me for {price:N0} cats. (You only have {money:N0}.)", () => { });
+        if (money < price) return new UiDialogueReply($"[Recruit] Join me for {offer}. (You only have {money:N0}.)", () => { });
 
-        return new UiDialogueReply($"[Recruit] Join me. I'll pay you {price:N0} cats.", () =>
+        return new UiDialogueReply($"[Recruit] Join me. I'll pay you {offer}.", () =>
         {
             context.Enqueue(new HireCommand(npc.Id, player.Id, price) { Tick = context.Tick });
             context.Leave();
@@ -76,7 +78,7 @@ sealed class RecruitUi : IUiExtension
             // The Meitou HUD shows this as plain text (a press does nothing there), so the right-click menu sets it too
             bool on = RecruitSystem.PublishedJailers.Contains(character.LastingId.Value);
             var who = character.Id;
-            return [new UiCharacterLine("Jailer", on ? "On" : "Off", null,
+            return [.. PayLines(character), new UiCharacterLine("Jailer", on ? "On" : "Off", null,
                 on ? "Looks after the prisoners in your cages." : "Make them a jailer in the right-click menu, or click here.",
                 () => context.Enqueue(new JailerCommand(who, !on) { Tick = context.Tick }))];
         }
@@ -88,10 +90,58 @@ sealed class RecruitUi : IUiExtension
         return lines;
     }
 
+    // On someone you pay, when the badge is taken by something else
+    static IEnumerable<UiCharacterLine> PayLines(CharacterSnapshot character)
+    {
+        if (Deal(character) is not { } deal || PayBadge(character) is not null) yield break;
+        yield return deal.Owed > 0 ? new UiCharacterLine("Owed", $"{deal.Owed:N0} cats", null, PayTip(deal)) : new UiCharacterLine("Pay", $"{deal.Pay:N0} a month", null, PayTip(deal));
+        yield return new UiCharacterLine("Settled in", $"{deal.Settled:0}%", Math.Clamp(deal.Settled / 100, 0, 1), PayTip(deal));
+    }
+
+    // What someone you hired gets, and how close they are to being one of you
+    static UiCharacterStatus? PayBadge(CharacterSnapshot character)
+    {
+        if (character is not { IsPlayer: true, Imprisoned: false, Status: null, Slave: null } || BadgeTaken(character) || Deal(character) is not { } deal) return null;
+        return deal.Owed > 0
+            ? new UiCharacterStatus($"You owe {deal.Owed:N0} cats", RecruitSystem.Pay == PayMode.Realistic ? $"Leaves in {RecruitSystem.DaysLeft(deal.LeavesIn)}" : "Not settling in", PayTip(deal))
+            : new UiCharacterStatus($"Settled in {deal.Settled:0}%", $"{deal.Pay:N0} cats a month", PayTip(deal));
+    }
+
+    static string PayTip(HiredView deal)
+    {
+        if (deal.Owed > 0 && RecruitSystem.Pay == PayMode.Wages) return "They get their money as soon as you have enough. They stay, but they won't settle in until then.";
+        if (deal.Owed > 0) return "They get their money as soon as you have enough. Right-click them to ask for more time.";
+        var (payday, cost) = PublishedPayday();
+        return $"Next payday is in {RecruitSystem.DaysLeft(payday)}, {cost:N0} cats for everyone. Their pay drops as they settle in. At 100% they're one of you and work for free. Right-click them to talk about pay.";
+    }
+
+    static (double In, long Cost) PublishedPayday() => (RecruitSystem.PublishedPayday.Item1, RecruitSystem.PublishedPayday.Item2);
+
+    static HiredView? Deal(CharacterSnapshot character) => RecruitSystem.Pay != PayMode.Simple && character.LastingId.Value != 0
+        && RecruitSystem.PublishedHired.TryGetValue(character.LastingId.Value, out var deal) ? deal : null;
+
+    static IEnumerable<UiMenuVerb> PayRows(UiMenuTargetContext context, CharacterSnapshot person)
+    {
+        if (Deal(person) is not { } deal || person.Body is { Dead: true } || person.Down) yield break;
+        var asker = context.Selected.FirstOrDefault(id => id != person.Id);
+        UiMenuVerb Row(string caption, PayAsk ask, bool can) =>
+            new(caption, () => context.Enqueue(new PayTalkCommand(person.Id, asker, ask) { Tick = context.Tick })) { Unavailable = !can };
+        if (deal.Owed > 0)
+        {
+            if (RecruitSystem.Pay == PayMode.Realistic) yield return Row("Ask them to wait", PayAsk.Wait, !deal.AgreedToWait);
+        }
+        else
+        {
+            yield return Row("Ask for lower pay", PayAsk.Less, deal.CanTalk);
+            yield return Row("Ask to work for free", PayAsk.Free, deal.CanTalk);
+        }
+    }
+
     // The badge above the character panel, where the game shows "Kidnapped" or a bounty. A status of the game's own without a value ("Slave",
     // "Leader") keeps its name and gets the numbers beside it
     static UiCharacterStatus? Badge(UiCharacterContext context)
     {
+        if (context.Character is { IsPlayer: true } own) return PayBadge(own);
         if (context.Character is not { } character || !Held(context) || BadgeTaken(character)) return null;
         var (loyalty, despair) = State(character);
         string first = $"Loyalty {loyalty:0}%";
@@ -124,7 +174,7 @@ sealed class RecruitUi : IUiExtension
     static IEnumerable<UiMenuVerb> MenuRows(UiMenuTargetContext context)
     {
         if (context.Target.Kind != UiMenuTargetKind.Character || context.Target.Character is not { } prisoner) return [];
-        if (prisoner is { IsPlayer: true, Imprisoned: false, Animal: false }) return JailerRows(context, prisoner);
+        if (prisoner is { IsPlayer: true, Imprisoned: false, Animal: false }) return PayRows(context, prisoner).Concat(JailerRows(context, prisoner));
         if (!prisoner.Imprisoned || prisoner.IsPlayer || prisoner.Animal || prisoner.Body is { Dead: true }) return [];
         if (Snapshot is not { } snapshot || !InPlayerCage(snapshot, prisoner)) return [];
 
@@ -153,8 +203,8 @@ sealed class RecruitUi : IUiExtension
                 verbs.Add(new(approved ? "Ask me before they join" : "Recruit when ready",
                     () => context.Enqueue(new ApproveCommand(prisoner.Id, !approved) { Tick = context.Tick })));
             }
-            if (skeleton && Rules.Price(Rules.CombatLevel(prisoner.StoredSkills), snapshot.FactionHeads) is var price && snapshot.Viewer.Money >= price)
-                verbs.Add(new($"Pay {price:N0} cats to join", () => context.Enqueue(new HireCommand(prisoner.Id, feeder, price) { Tick = context.Tick })));
+            if (skeleton && Rules.Fee(Rules.Stored(prisoner.StoredSkills), snapshot.FactionHeads) is var price && snapshot.Viewer.Money >= price)
+                verbs.Add(new(Rules.Monthly(Rules.Stored(prisoner.StoredSkills)) is > 0 and var pay ? $"Pay {price:N0} cats and {pay:N0} a month to join" : $"Pay {price:N0} cats to join", () => context.Enqueue(new HireCommand(prisoner.Id, feeder, price) { Tick = context.Tick })));
             verbs.Add(new(skeleton ? $"Loyalty {loyalty:0}%, repairs raise it" : $"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
         }
         return verbs;

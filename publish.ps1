@@ -36,7 +36,7 @@ if (-not $PageOnly) {
 $stage = Join-Path $PSScriptRoot "out\workshop\$mod"
 Remove-Item -Recurse -Force (Join-Path $PSScriptRoot "out\workshop") -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
-if (-not $PageOnly) { Copy-Item "src\bin\Release\net11.0\$mod.dll", "mod\meitou.json", "mod\$mod.mod", "LICENSE.md" $stage }
+if (-not $PageOnly) { Copy-Item "src\bin\Release\net11.0\$mod.dll", "mod\meitou.json", "mod\$mod.mod", "mod\banner.png", "LICENSE.md" $stage }
 
 $id = if (Test-Path workshop\id.txt) { (Get-Content workshop\id.txt -Raw).Trim() } else { "0" }
 if ($PageOnly -and $id -eq "0") { Write-Host "-PageOnly needs an item that is already on the Workshop." -ForegroundColor Red; exit 1 }

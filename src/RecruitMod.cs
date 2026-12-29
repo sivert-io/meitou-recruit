@@ -6,8 +6,8 @@ using Meitou.Simulation;
 namespace Recruit;
 
 // Recruit: two ways to grow your faction past the usual recruits.
-// - Hire: talk to any human NPC who isn't hostile and pay a steep price, higher for strong fighters and for every member you already have.
-//   Animals can't be bought.
+// - Hire: talk to any human NPC who isn't hostile. They want some cats up front and a wage every month, more for skilled people, until they've
+//   settled in and are one of you. Or it's one steep price and nothing after: the player picks for each game. Animals can't be bought.
 // - Win over: prisoners in your own cages build loyalty while they're kept fed and unhurt, faster when you feed them (right-click, Feed) and
 //   treat their wounds yourself. At full loyalty, talk to them and invite them to join.
 // - Break: or let them go hungry. Starving prisoners lose hope; once broken they beg to be let out and will swear themselves to you.
@@ -24,11 +24,14 @@ public sealed class RecruitMod : IMod
         context.RegisterCommand("recruit.prisonermode", new PrisonerModeCodec());
         context.RegisterCommand("recruit.approve", new ApproveCodec());
         context.RegisterCommand("recruit.invite", new InviteCodec());
+        context.RegisterCommand("recruit.pay", new PayTalkCodec());
+        context.RegisterCommand("recruit.paymode", new PayModeCodec());
         context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
             build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
             SystemAnchor.End);
         context.AddFrame(frame => RecruitUi.Snapshot = frame.Snapshot);
         context.AddUi(new RecruitUi());
+        new PayWindow(context).Register();
         ShareJailers(context);
     }
 
@@ -56,10 +59,29 @@ public sealed class RecruitMod : IMod
 // The sliders on the Settings screen's Mods page
 public sealed class RecruitSettings
 {
-    [Setting("Hire base price", Hint = "Cats for the weakest recruit in an empty faction", Min = 1000, Max = 200000, Step = 1000)]
+    [Setting("Pay per month", Hint = "Realistic mode: cats a month for someone with no skills. Skilled people get more. In Wages mode they ask for half of this or less", Min = 100, Max = 50000, Step = 100)]
+    public int MonthlyPay { get; set; } = 2000;
+
+    [Setting("Up front (%)", Hint = "Wages and Realistic: how much of the hire base price they want when they join. In Wages mode it's half of that or less", Min = 0, Max = 100, Step = 5)]
+    public int UpFront { get; set; } = 20;
+
+    [Setting("Days between paydays", Hint = "Everyone you hired is paid on the same day, for the days since last time", Min = 5, Max = 60, Step = 1)]
+    public int PaydayEvery { get; set; } = 30;
+
+    [Setting("Payday reminder (days)", Hint = "How many days before payday you get a reminder", Min = 1, Max = 10, Step = 1)]
+    public int RemindDays { get; set; } = 3;
+
+    [Setting("Patience (days)", Hint = "Realistic mode: how long a new person waits for late pay before they leave. Someone who has settled in waits up to twice as long",
+        Min = 1, Max = 30, Step = 1)]
+    public int Patience { get; set; } = 4;
+
+    [Setting("Days to settle in", Hint = "How long before someone you hired is one of you and works for free. Their pay drops on the way there", Min = 10, Max = 360, Step = 5)]
+    public int SettleDays { get; set; } = 120;
+
+    [Setting("Hire base price", Hint = "Cats for the weakest recruit in an empty faction. Outside Simple mode they only want a part of it", Min = 1000, Max = 200000, Step = 1000)]
     public int BasePrice { get; set; } = 20000;
 
-    [Setting("Price per member (%)", Hint = "Each member you already have adds this much to every hire's price", Min = 0, Max = 50, Step = 1)]
+    [Setting("Price per member (%)", Hint = "Simple mode: each member you already have adds this much to every hire's price", Min = 0, Max = 50, Step = 1)]
     public int PerMemberPercent { get; set; } = 10;
 
     [Setting("Fighter price curve", Hint = "Higher makes strong fighters cost much more", Min = 0.5, Max = 4, Step = 0.25)]
@@ -131,6 +153,35 @@ static class Rules
         double price = s.BasePrice * fighter * crowd;
         return (long)Math.Round(price / 100) * 100;
     }
+
+    // What a skilled worker is worth next to a fighter: their best trade counts for three quarters
+    static readonly StatsEnumerated[] Trades = [StatsEnumerated.Science, StatsEnumerated.Engineering, StatsEnumerated.Robotics,
+        StatsEnumerated.SmithingWeapon, StatsEnumerated.SmithingArmour, StatsEnumerated.Medic, StatsEnumerated.Farming, StatsEnumerated.Cooking];
+
+    static double Worth(Func<StatsEnumerated, float> skill) => Math.Max(CombatLevel(skill), Trades.Max(skill) * 0.75);
+
+    static double Curve(double level) => Math.Pow(1 + Math.Max(0, level) / 15.0, RecruitMod.Settings.FighterCurve);
+
+    // Wages mode is half of Realistic for the weakest, and skill adds less on top
+    static double Asks(double worth) => RecruitSystem.Pay == PayMode.Realistic ? Curve(worth) : 0.5 * Math.Pow(Curve(worth), 0.6);
+
+    // What they want when they join. Outside Simple it's a part of the base price, and the size of your faction doesn't matter
+    public static long Fee(Func<StatsEnumerated, float> skill, int factionHeads) => RecruitSystem.Pay == PayMode.Simple ? Price(CombatLevel(skill), factionHeads)
+        : (long)Math.Round(RecruitMod.Settings.BasePrice * Asks(Worth(skill)) * RecruitMod.Settings.UpFront / 100 / 100) * 100;
+
+    // A new person's pay for 30 days
+    public static long Monthly(Func<StatsEnumerated, float> skill) =>
+        RecruitSystem.Pay == PayMode.Simple ? 0 : (long)Math.Round(RecruitMod.Settings.MonthlyPay * Asks(Worth(skill)) / 100) * 100;
+
+    // Pay drops evenly as they settle in
+    public static double PayNow(long pay, double settled) => pay * (1 - Math.Clamp(settled, 0, 100) / 100);
+
+    // How settled in they must be to say yes, and what the yes gives you
+    public const float WaitFrom = 20, LessFrom = 35, FreeFrom = 75;
+    public const double LessBy = 0.25;
+    public const int ExtraDays = 3;
+
+    public static Func<StatsEnumerated, float> Stored(IReadOnlyList<float> stored) => stat => (int)stat < stored.Count ? stored[(int)stat] : 0;
 
     // Strong fighters come round slower: half speed at combat level 40
     public static double LoyaltySpeed(float combatLevel) => 1 / (1 + Math.Max(0, combatLevel) / 40.0);

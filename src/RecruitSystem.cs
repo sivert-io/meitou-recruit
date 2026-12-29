@@ -121,6 +121,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         _lastHour = world.GameHours;
         FindSavedLoads(world);
         Publish();
+        PublishPayMode();
+        PublishWages(world.GameHours);
         FindSkeletons(world);
         LookOver(world, tell: false);
     }
@@ -170,6 +172,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             }
         }
         if (world.Tick % 30 == 0) FindSkeletons(world);
+        StepWages(world);
         if (_errands.Count > 0) StepErrands(world);
         if (_loads.Count > 0 || _loadsForSave.Count > 0) NoteLoads(world);
         if (_recruitNow || world.Tick % JailerEveryTicks == 0) RecruitApproved(world);
@@ -276,6 +279,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 case HireCommand hire: Hire(world, hire); break;
                 case FeedCommand feed: Feed(world, feed); break;
                 case InviteCommand invite: Invite(world, invite); break;
+                case PayTalkCommand talk: TalkPay(world, talk); break;
+                case PayModeCommand pay: SetPayMode(world, pay.Mode); break;
                 case JailerCommand jailer: SetJailer(world, jailer); break;
                 case PrisonerModeCommand mode: SetMode(world, mode); break;
                 case ApproveCommand approve: Approve(world, approve); break;
@@ -311,6 +316,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         }
 
         world.Player.Money -= command.Price;
+        StartWage(world, npc.LastingId.Value, Rules.Monthly(stat => npc.Stats?.Stored(stat) ?? 0));
         if (caged && _prisoners.Remove(npc.LastingId.Value)) Publish();
         context.Log($"hired {was}{Named(was, npc)} for {command.Price} cats");
     }
@@ -954,7 +960,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     public void Write(Stream stream)
     {
         using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        writer.Write(7);
+        writer.Write(9);
         writer.Write(_prisoners.Count);
         foreach (var (id, prisoner) in _prisoners.OrderBy(pair => pair.Key))
         {
@@ -975,13 +981,14 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         foreach (ulong jailer in _jailers.Order()) writer.Write(jailer);
         writer.Write((byte)_mode);
         WriteLoads(writer);
+        WriteWages(writer);
     }
 
     public void Read(Stream stream)
     {
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         int version = reader.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7)) return;
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9)) return;
         int count = reader.ReadInt32();
         _prisoners.Clear();
         for (int i = 0; i < count; i++)
@@ -1015,6 +1022,13 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         _mode = version >= 4 ? Known(reader.ReadByte(), PrisonerMode.Break) : _jailers.Count > 0 ? PrisonerMode.WinOver : PrisonerMode.Break;
         _savedLoads.Clear();
         if (version >= 7) ReadLoads(reader);
+        _hired.Clear();
+        _answers.Clear();
+        (_payday, _reminded, _lastWages) = (double.NaN, false, double.NaN);
+        (_pay, _asked) = version >= 9 ? ((PayMode)reader.ReadByte(), reader.ReadBoolean()) : (PayMode.Simple, false);
+        if (!Enum.IsDefined(_pay)) _pay = PayMode.Simple;
+        if (version >= 8) ReadWages(reader);
+        if (version == 8 && _hired.Count > 0) _pay = PayMode.Realistic;   // the only way it worked back then
         Publish();
 
         static PrisonerMode Known(byte saved, PrisonerMode otherwise) => Enum.IsDefined((PrisonerMode)saved) ? (PrisonerMode)saved : otherwise;
