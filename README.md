@@ -98,11 +98,19 @@ Prisoners in your own cages build **Loyalty** while you look after them.
 | A meal, from you or a jailer | +6% for plain food, up to +18% for the best, once every 6 game hours |
 | Treat their wounds yourself (bandage, splint) | +5%, once every 4 game hours |
 
-A weak prisoner you look after joins in about 3 days. An elite one takes 5 or more.
+A weak prisoner you look after joins in about 3 days. An elite one takes 5 or more. That's for an average one, because [no two are the same](#no-two-are-the-same).
 
 Better food gives more loyalty. It goes by price: dried meat gives +6%, a meatwrap about +13%, a ration pack +18%.
 
 **Feed** uses the food the selected person carries, in their inventory or backpack. If they carry none, they walk to your nearest storage with food, take some, walk back and feed the prisoner. A prisoner set to **Win over** gets the best food worth up to 800 cats, so your ration packs are saved for travel. They only get pricier food if there's nothing else. Anyone else gets the cheapest. Storage set to Forbidden for taking is skipped. Giving them another order on the way cancels it.
+
+## No two are the same
+
+Some prisoners come round in half the time. Others take twice as long. It's random, and it's two separate rolls: how hard they are to win over, and how hard they are to break. So someone who'd hold a grudge for days might crack fast when they're hungry.
+
+Hold your mouse over their Loyalty to see it, like "This one is hard to win over but easy to break." If it says nothing, they're about average. It never changes, so saving and loading won't give you another roll.
+
+This doesn't touch skeletons. You can turn it off in the settings.
 
 ## Skeletons
 
@@ -125,6 +133,8 @@ Jailers look after the prisoners in your cages by themselves. You're told when o
 | **Win over** | Feed them the best food you have, up to the price limit in the settings, so Loyalty grows. |
 
 Both treat wounds, with a first aid kit from storage if the jailer has none.
+
+**They also take the prisoner's things.** Armour, clothes, weapons, food and anything in their bag goes into your storage. Any cats go straight to you. A prisoner with a lot on them can take a few trips. If your storage is full they keep the rest, and you get a message. Prosthetic limbs and shackles stay on. The gear is marked as stolen just like when you loot someone yourself.
 
 **With [Work Manager](https://github.com/sivert-io/meitou-work-manager):** open the Work window and click **Jailers** at the top of the station list. Pick the mode there, and who does the job. Every prisoner is listed with their Hunger, Loyalty, Despair and a rough guess of the time left, and you can break, win over or recruit each one from there. There's also an **Off**, which leaves prisoners alone.
 
@@ -153,12 +163,15 @@ Starving them drains loyalty too, so pick one path. Starvation can kill. Jailers
 
 Every number above is a slider on the Settings screen's **Mods** page: hire base price, price per member, fighter price curve, loyalty per hour, feed bonus, heal bonus and despair per hour.
 
+**Everyone is different** (on by default) makes some prisoners tougher than others. Turn it off and they all take the same time.
+
 For jailers:
 
 | Setting | Default | What it does |
 |---|---|---|
 | Jailers feed below | 50% | Hunger under which prisoners being won over get food. 50% is where loyalty starts growing. |
 | Jailers treat wounds | On | Jailers also bandage hurt prisoners. |
+| Jailers take their things | On | Jailers take a prisoner's armour, clothes, weapons and items, and put them in your storage. |
 | Give recruits a name | On | Someone called "Dust Bandit" gets a random name when they join. |
 | Always have a jailer | On | With no picked jailer able to do it, someone nearby does the job, idle people first. |
 | Prisoner food limit | 800 | When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else. |
@@ -168,6 +181,7 @@ For jailers:
 ## Good to know
 
 - With [Alt Overview](https://github.com/sivert-io/meitou-alt-overview), hold Alt to see Loyalty and Despair over each cage.
+- Recruits join without their old gear, because it's in your storage. Give them something to wear.
 - Recruiting works both from the right-click menu and from **Talk To**.
 - Some lines, like "Bastards, the lot of you.", are the game's own replies from hostile people, not the mod.
 - When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason goes to Meitou's `log.txt`.

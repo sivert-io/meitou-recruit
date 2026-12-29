@@ -79,12 +79,18 @@ public sealed class RecruitSettings
         Step = 0.5)]
     public double DespairPerHour { get; set; } = 4;
 
+    [Setting("Everyone is different", Hint = "Some prisoners are easy to win over or break, others take up to twice as long. Hover over their loyalty to see which. Off: only their fighting skill counts")]
+    public bool Willpower { get; set; } = true;
+
     [Setting("Jailers feed below (%)", Hint = "When winning prisoners over, jailers bring food under this hunger. 50% is where loyalty starts growing",
         Min = 10, Max = 95, Step = 5)]
     public int JailerFeedBelow { get; set; } = 50;
 
     [Setting("Jailers treat wounds", Hint = "Jailers also bandage hurt prisoners, with first aid kits from storage")]
     public bool JailerTreats { get; set; } = true;
+
+    [Setting("Jailers take their things", Hint = "Jailers take a prisoner's armour, clothes, weapons and items, and put them in your storage")]
+    public bool JailerStrips { get; set; } = true;
 
     [Setting("Prisoner food limit", Hint = "When winning prisoners over, food worth more cats than this is saved for your own people, unless there's nothing else",
         Min = 50, Max = 3000, Step = 50)]
@@ -128,4 +134,30 @@ static class Rules
 
     // Strong fighters come round slower: half speed at combat level 40
     public static double LoyaltySpeed(float combatLevel) => 1 / (1 + Math.Max(0, combatLevel) / 40.0);
+
+    // How long this one takes to win over and to break, against the usual: from half to double, most near 1. Worked out from their lasting id,
+    // so it's theirs for good and needs no room in the save
+    public static (double Loyalty, double Despair) Will(ulong id) => RecruitMod.Settings.Willpower ? (Stretch(id, 1), Stretch(id, 3)) : (1, 1);
+
+    // Two even rolls added up, so the middle is the most common
+    static double Stretch(ulong id, ulong salt) => Math.Pow(2, Roll(id, salt) + Roll(id, salt + 1) - 1);
+
+    // An even 0..1 from the id (splitmix64)
+    static double Roll(ulong id, ulong salt)
+    {
+        ulong z = unchecked(id * 8 + salt + 0x9E3779B97F4A7C15);
+        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9);
+        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EB);
+        return ((z ^ (z >> 31)) >> 11) / (double)(1UL << 53);
+    }
+
+    // The same in words, for the loyalty tooltip
+    public static string Describe(ulong id)
+    {
+        if (!RecruitMod.Settings.Willpower) return "";
+        var (loyalty, despair) = Will(id);
+        string? win = loyalty switch { < 0.75 => "easy to win over", > 1.6 => "really holding a grudge", > 1.3 => "hard to win over", _ => null };
+        string? broken = despair switch { < 0.75 => "easy to break", > 1.6 => "iron-willed", > 1.3 => "hard to break", _ => null };
+        return win is null && broken is null ? "" : $" This one is {string.Join(win?.StartsWith("easy") == broken?.StartsWith("easy") ? " and " : " but ", new[] { win, broken }.OfType<string>())}.";
+    }
 }

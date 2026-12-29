@@ -113,6 +113,7 @@ sealed class RecruitUi : IUiExtension
         loyalty >= 100 || despair >= 100 ? "Ready to join: right-click them and pick Recruit, or talk to them."
         : IsSkeleton(character) ? "They join at 100%. Skeletons don't eat and don't mind waiting, so only repairs win them over. You need a skeleton repair kit."
         : "They join when either reaches 100%. Loyalty grows while they're fed and unhurt. Despair grows while they starve."
+            + Rules.Describe(character.LastingId.Value)
             + (RecruitSystem.ModeOf(character.LastingId.Value) switch
             {
                 PrisonerMode.Break => " Jailers are breaking them: just enough food to stay awake.",
