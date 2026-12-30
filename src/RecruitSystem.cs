@@ -644,7 +644,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     // out of range) one person nearby, whoever has the least important work (not while another helper is on an errand)
     List<CharacterId> Rounds(World world)
     {
-        var cages = world.Fixtures.Cages.Where(c => !c.Rack && !c.Occupant.IsNone && c.Owner == world.Player.Faction).Select(c => c.Position).ToList();
+        var sentenced = Town.Sentenced(world);
+        var cages = world.Fixtures.Cages.Where(c => !c.Rack && !c.Occupant.IsNone && c.Owner == world.Player.Faction && !sentenced.Contains(c.Id)).Select(c => c.Position).ToList();
         if (cages.Count == 0) return [];
 
         var rounds = new List<CharacterId>();
@@ -714,6 +715,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     {
         var firstAid = world.SystemOf<FirstAidSystem>();
         var claimed = _errands.Values.Select(e => e.Prisoner).ToHashSet();
+        var sentenced = Town.Sentenced(world);      // Fiefdom's townspeople take care of them
         foreach (var jailer in Rounds(world))
         {
             if (Cold(world, jailer) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } cold)
@@ -725,7 +727,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             bool? food = null;   // whether there is any to give, looked up once someone is hungry
             foreach (var cage in world.Fixtures.Cages)
             {
-                if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction || claimed.Contains(cage.Occupant)) continue;
+                if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction || claimed.Contains(cage.Occupant) || sentenced.Contains(cage.Id)) continue;
                 if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } prisonerCold || SquadRegistry.IsAnimal(prisonerCold))
                     continue;
                 float d = Flat(here, cage.Position);

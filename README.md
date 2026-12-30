@@ -231,6 +231,7 @@ For jailers:
 - When a hire can't happen (squads or faction full, not enough cats), nothing happens in game. The reason goes to Meitou's `log.txt`.
 - If every squad is full, prisoners stay in the cage until you make room.
 - The game's squad and faction size limits apply. The 256 Squad Limit mod raises them.
+- Works with the Fiefdom mod. Jailers skip prisoners you've sentenced to freedom, slavery or death.
 
 ## Something not working?
 

@@ -3,94 +3,49 @@ Three new ways to grow your faction: hire people, win over the prisoners you tre
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
+[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
+
+[b]For more details, pictures and help, visit [url=https://mods.sivert.io/recruit]mods.sivert.io/recruit[/url][/b]
+
+[hr][/hr]
+
+[h2]What it does[/h2]
+[list]
+[*][b]Hire anyone.[/b] Any human who isn't hostile will join for the right price. Animals can't be hired.
+[*][b]Wages, if you want them.[/b] Pay once, or every month until they settle in. You pick for each game.
+[*][b]Win over prisoners, or break them.[/b] Feed them and Loyalty grows. Starve them and Despair grows. At 100% they join.
+[*][b]No two are the same.[/b] Someone who's hard to win over might be easy to break.
+[*][b]Jailers.[/b] Your people look after the prisoners by themselves and tell you when one is ready.
+[/list]
+
+[h2]How to start[/h2]
+Talk to someone and pick the Recruit reply. Or put a prisoner in one of your own cages, select one of your people, right-click the prisoner and pick [b]Feed[/b].
+
+Starvation can kill. Keep some food in storage so your jailers can stop that.
+
+[hr][/hr]
+
+[h2]Works with[/h2]
+[list]
+[*][b]My other mods:[/b] all twelve work together. Each one works on its own too.
+[*][b]Fiefdom:[/b] jailers skip prisoners you've sentenced to freedom, slavery or death. The rest they look after as usual.
+[*][b]Meitou Work Manager:[/b] you get a list of all your prisoners in one window.
+[/list]
+Tested with Fiefdom 1.1.1. Does something clash with another mod? Tell me in a comment, and I'll look at it.
+
 [hr][/hr]
 
 [h2]Install[/h2]
 [olist]
 [*]Get [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] if you don't have it. This mod does nothing in normal Kenshi.
-[*]Subscribe here.
-[*]Turn on [b]Recruit[/b] in the Meitou launcher's mod list.
-[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
+[*]Subscribe here, and turn on [b]Recruit[/b] in the Meitou launcher's mod list.
+[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time, or the mod won't be on.
 [/olist]
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/launcher.jpg[/img]
+
+Still not working? Look at [url=https://mods.sivert.io/recruit]the mod's page[/url], or leave a comment with your Meitou version and what you see.
 
 [hr][/hr]
-
-[h2]Features[/h2]
-[list]
-[*][b]Hire anyone.[/b] Any human who isn't hostile will join for the right price. Animals can't be hired.
-[*][b]Wages, if you want them.[/b] Pay once, or pay people every month until they settle in and work for free. You pick for each game.
-[*][b]Win over prisoners.[/b] Keep them fed and treated in your cages and their Loyalty grows.
-[*][b]Or break them.[/b] Starve them and Despair grows instead. Either at 100% and they join.
-[*][b]No two are the same.[/b] Some prisoners come round in half the time, others take twice as long. Someone who's hard to win over might be easy to break. Hold your mouse over their Loyalty to see.
-[*][b]Feed by hand.[/b] Your character will fetch food if they have none in their inventory. Better food gives more Loyalty.
-[*][b]Jailers.[/b] Your people feed and bandage prisoners by themselves. They can break them or win them over, and you're told when someone is ready to join.
-[*][b]No armour in the cage.[/b] Jailers also take a prisoner's armour, weapons and items and put them in your storage. You can turn it off.
-[*][b]Names.[/b] A “Dust Bandit” who joins you gets a random name from the game's own list. You can turn it off.
-[*][b]Your numbers.[/b] Prices, loyalty speed and jailer behaviour are all sliders in Settings, Mods.
-[/list]
-
-[hr][/hr]
-
-[h2]How to use it[/h2]
-[h3]Hire someone[/h3]
-The first time you load a game, the mod asks how hiring should work. You can change it later with the [b]Hiring[/b] button.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/hiring.jpg[/img]
-Then talk to any human who isn't hostile and pick the Recruit reply. It says what they want.
-
-[h3]Win over a prisoner[/h3]
-[b]1.[/b] Put them in one of your own cages.
-
-[b]2.[/b] Select one of your people, right-click the prisoner and pick [b]Feed[/b].
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_1_feed.jpg[/img]
-
-[b]3.[/b] The same menu shows their [b]Loyalty[/b] and [b]Despair[/b]. When either reaches 100%, the row turns into [b]Recruit[/b]. Click it and they join.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
-
-[h3]Let a jailer do it[/h3]
-Someone nearby keeps your prisoners hungry but awake until they break. You're told when one is ready, and you decide if they join. You don't have to set anything up.
-
-[b]Want to pick who does it?[/b] With a prisoner in one of your cages, right-click one of your own people and choose [b]Make jailer[/b]. If they can't do it, someone nearby takes over.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_5_make_jailer.jpg[/img]
-
-[b]Want to win a prisoner over instead?[/b] Right-click the prisoner and choose [b]Jailers: win over[/b]. They get your better food, and that gives more Loyalty. Food worth over 800 cats is saved for your own people. You can change that in the settings.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_4_win_over.jpg[/img]
-
-[b]Don't want to be asked?[/b] Right-click the prisoner and choose [b]Recruit when ready[/b]. They join by themselves at 100%.
-
-Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see every prisoner in one list and set it all there: open the Work window and click [b]Jailers[/b].
-
-[hr][/hr]
-
-[h2]Good to know[/h2]
-[list]
-[*]Feeding and treating a prisoner yourself speeds up Loyalty. Starving or hurting them drags it down.
-[*]Recruits join without their old gear, because it's in your storage. Give them something to wear.
-[*]Starvation can kill. Keep some food in storage so your jailers can stop that. You get a message if there's none left.
-[*]Skeletons don't eat and don't mind waiting. Repair one with a skeleton repair kit to win it over, or pay it.
-[*]You can move a prisoner to another cage. They keep their progress for a day outside a cage.
-[*]If every squad is full, prisoners stay in the cage until you make room.
-[/list]
-
-[hr][/hr]
-
-[h2]Something not working?[/h2]
-[list]
-[*]Check that the mod is on in the launcher, and that you started with [b]Main menu[/b], not Continue.
-[*]No [b]Make jailer[/b] when you right-click your own people? You need a prisoner in one of your own cages first.
-[*]No Recruit reply? The person can't be hostile to you, and animals can't be hired.
-[*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-recruit/issues]report it on GitHub[/url].
-[/list]
-
-[hr][/hr]
-
-[h2]My other mods[/h2]
-Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]See them all in one collection.[/url]
 
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/collection.jpg[/img][/url]
-
-[hr][/hr]
-
-Guide with pictures and clips: [url=https://mods.sivert.io/recruit]mods.sivert.io/recruit[/url]
-Source: [url=https://github.com/sivert-io/meitou-recruit]github.com/sivert-io/meitou-recruit[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]All my mods in one collection[/url] - [url=https://github.com/sivert-io/meitou-recruit]Source code[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.
