@@ -664,6 +664,9 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         return rounds;
     }
 
+    // Squads that run themselves, like the townspeople in the Fiefdom mod, get their orders from whoever runs them
+    static bool Led(World world, CharacterCold cold) => world.Squads.Find(cold.SquadId) is not { Independent: true };
+
     // The free person of the player's closest to any of the places. By work: the idle first, then those training, on ordinary work, and at a
     // bench last; nobody who is treating, carrying or fighting
     static CharacterId Closest(World world, List<Vector3> places, float range, bool byWork)
@@ -675,7 +678,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (table.Cold(slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, InCombat: false, Medical: { Unconscious: false } } cold) continue;
-            if (cold.Faction != world.Player.Faction || SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || cold.OrderQueue.Front is not null) continue;
+            if (cold.Faction != world.Player.Faction || SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || cold.OrderQueue.Front is not null || !Led(world, cold)) continue;
             if (byWork && Resting(cold)) continue;
             int work = byWork ? Work(world, cold, (CharacterTask)table.Next[slot].Task) : 0;
             float d = places.Min(at => Flat(table.Next[slot].Position, at));
