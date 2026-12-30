@@ -20,6 +20,7 @@ sealed class PayWindow(ModContext context)
     ];
 
     int _world = -1;
+    double _shown;   // seconds of plain game on screen, without the character editor
     bool _asking, _answered, _broken;
     PayMode? _picked;    // marked in the window, but not saved yet
     string? _say;
@@ -54,12 +55,15 @@ sealed class PayWindow(ModContext context)
         {
             // Another game was loaded: its own answer counts, not the one from before
             if (_asking) context.Interface.CloseWindow(Id);
-            (_world, _asking, _answered, _broken) = (frame.WorldNumber, false, false, false);
+            (_world, _asking, _answered, _broken, _shown) = (frame.WorldNumber, false, false, false, 0);
             Resume();
         }
         if (!_asking)
         {
-            if (RecruitSystem.PublishedAsked || _answered || !context.Interface.OpenWindow(Id)) return;
+            if (RecruitSystem.PublishedAsked || _answered) return;
+            // A new game opens the character editor a few frames after its world is there, so the question waits for a second of plain game
+            _shown = !frame.UiVisible || frame.IsOpen("editor") ? 0 : _shown + Math.Min(frame.Seconds, 0.1);
+            if (_shown < 1 || !context.Interface.OpenWindow(Id)) return;
             _asking = true;
             Hold();
             return;
