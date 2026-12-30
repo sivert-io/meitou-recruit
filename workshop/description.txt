@@ -1,7 +1,7 @@
 [h1]Recruit[/h1]
 Three new ways to grow your faction: hire people, win over the prisoners you treat well, or starve them until they break.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.53.0.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
 [hr][/hr]
 
@@ -85,20 +85,9 @@ Recruit works on its own. If you also have [b]Meitou Work Manager[/b], you see e
 [hr][/hr]
 
 [h2]My other mods[/h2]
-Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]Get them all in one collection.[/url]
-[list]
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227]Meitou Item Finder[/url][/b]: Type a name, and every chest, machine and person that has it lights up.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337]Meitou Alarm Bell[/url][/b]: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Auto Equip[/url][/b]: One click, and everyone puts on the best gear you own.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866558174]Meitou Shop[/url][/b]: People from the towns near you come to your base and buy your stuff.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866558545]Meitou Rescuer[/url][/b]: Your wounded get carried to a bed.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866558722]Meitou Stock Warning[/url][/b]: Tells you before the food runs out.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866558793]Meitou Unload[/url][/b]: Everyone empties their bags into the right chests.
-[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866558936]Meitou Sell Junk[/url][/b]: Sell all your rusted swords with one click.
-[/list]
+Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]See them all in one collection.[/url]
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/collection.jpg[/img][/url]
 
 [hr][/hr]
 
