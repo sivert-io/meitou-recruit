@@ -6,6 +6,7 @@
 #   .\publish.ps1 -Note "First release" -Public
 #   .\publish.ps1 -Describe    (send the title and description text again)
 #   .\publish.ps1 -PageOnly    (only the text and picture, so nobody downloads the mod again)
+#   .\publish.ps1 -PageOnly -Pictures   (also add the pictures in workshop\pictures.txt at the top of the page, once)
 #   .\publish.ps1 -Check       (only see if Steam and the item can be reached, nothing changes)
 #
 # New items are private until you pass -Public (or change it on the item's Steam page), so you can check the page first.
@@ -14,6 +15,7 @@ param(
     [switch]$Public,
     [switch]$Describe,   # also send workshop\title.txt and workshop\description.txt to an existing item
     [switch]$PageOnly,   # send only the title, description and preview picture of an existing item
+    [switch]$Pictures,   # add the pictures in workshop\pictures.txt (names from images\) at the top of the page
     [switch]$Check,      # change nothing
     [string]$Kenshi = "" # Kenshi's folder, if Steam's own list doesn't have it
 )
@@ -56,6 +58,11 @@ if ($id -eq "0" -or $Describe -or $PageOnly) {
 if ($Public) { $send += "-Visibility", "0" } elseif ($id -eq "0") { $send += "-Visibility", "2" }
 $preview = Join-Path $PSScriptRoot "workshop\preview.png"
 if (Test-Path $preview) { $send += "-Preview", $preview }
+
+if ($Pictures) {
+    $files = Get-Content workshop\pictures.txt | Where-Object { $_ } | ForEach-Object { (Resolve-Path "images\$_").Path }
+    $send += "-Pictures", ($files -join "|")
+}
 
 $made = ""
 Send $send | ForEach-Object { if ($_ -match '^ITEM (\d+)$') { $made = $Matches[1] } else { Write-Host $_ } }

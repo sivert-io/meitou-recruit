@@ -8,6 +8,7 @@ param(
     [string]$TitleFile = "",
     [string]$DescriptionFile = "",
     [string]$NoteFile = "",
+    [string]$Pictures = "",    # pictures to add at the top of the page, with | between them
     [int]$Visibility = -1,     # 0 public, 2 private, -1 to leave it alone
     [string]$Kenshi = "",
     [switch]$Check             # only look the item up, change nothing
@@ -63,6 +64,9 @@ public static class WorkshopUpload
     [DllImport(Lib, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUGC_SetItemVisibility(IntPtr self, ulong update, int visibility);
     [DllImport(Lib, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUGC_SetItemContent(IntPtr self, ulong update, byte[] folder);
     [DllImport(Lib, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUGC_SetItemPreview(IntPtr self, ulong update, byte[] file);
+    [DllImport(Lib, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUGC_AddItemPreviewFile(IntPtr self, ulong update, byte[] file, int kind);
+    [DllImport(Lib, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUGC_SetReturnAdditionalPreviews(IntPtr self, ulong query, [MarshalAs(UnmanagedType.I1)] bool on);
+    [DllImport(Lib, CallingConvention = C)] static extern uint SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews(IntPtr self, ulong query, uint index);
     [DllImport(Lib, CallingConvention = C)] static extern ulong SteamAPI_ISteamUGC_SubmitItemUpdate(IntPtr self, ulong update, byte[] note);
     [DllImport(Lib, CallingConvention = C)] static extern int SteamAPI_ISteamUGC_GetItemUpdateProgress(IntPtr self, ulong update, out ulong done, out ulong total);
 
@@ -117,7 +121,7 @@ public static class WorkshopUpload
     }
 
     /// Returns the item's id
-    public static ulong Run(string kenshi, ulong id, string content, string preview, string title, string description, string note, int visibility, bool check)
+    public static ulong Run(string kenshi, ulong id, string content, string preview, string title, string description, string note, string pictures, int visibility, bool check)
     {
         Environment.SetEnvironmentVariable("SteamAppId", App.ToString());
         Environment.SetEnvironmentVariable("SteamGameId", App.ToString());
@@ -137,9 +141,11 @@ public static class WorkshopUpload
             if (id != 0)
             {
                 ulong query = SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest(ugc, new[] { id }, 1);
+                SteamAPI_ISteamUGC_SetReturnAdditionalPreviews(ugc, query, true);
                 Wait(ugc, utils, SteamAPI_ISteamUGC_SendQueryUGCRequest(ugc, query), 24, 3401, 60, 0);
                 var d = new byte[16384];
                 bool found = SteamAPI_ISteamUGC_GetQueryUGCResult(ugc, query, 0, d);
+                uint shown = SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews(ugc, query, 0);
                 SteamAPI_ISteamUGC_ReleaseQueryUGCRequest(ugc, query);
                 if (!found || BitConverter.ToUInt64(d, 0) != id) throw new Exception("Workshop item " + id + " wasn't found.");
                 int state = BitConverter.ToInt32(d, 8);
@@ -148,6 +154,8 @@ public static class WorkshopUpload
                 bool mine = BitConverter.ToUInt64(d, 8160) == SteamAPI_ISteamUser_GetSteamID(me);
                 Console.WriteLine("Found " + Read(d, 24, 129) + (mine ? ", yours" : ", not yours"));
                 if (!mine) throw new Exception("The Steam that's running is signed in to another account.");
+                Console.WriteLine("Pictures at the top: " + shown);
+                if (pictures != "" && shown > 0) throw new Exception("The page already has pictures at the top, so they would show twice. Remove them on Steam first.");
             }
             if (check) return id;
 
@@ -166,6 +174,8 @@ public static class WorkshopUpload
             if (visibility >= 0 && !SteamAPI_ISteamUGC_SetItemVisibility(ugc, update, visibility)) throw new Exception("Steam didn't take the visibility.");
             if (content != "" && !SteamAPI_ISteamUGC_SetItemContent(ugc, update, Text(content))) throw new Exception("Steam didn't take the files.");
             if (preview != "" && !SteamAPI_ISteamUGC_SetItemPreview(ugc, update, Text(preview))) throw new Exception("Steam didn't take the picture.");
+            foreach (string file in pictures.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                if (!SteamAPI_ISteamUGC_AddItemPreviewFile(ugc, update, Text(file), 0)) throw new Exception("Steam didn't take " + Path.GetFileName(file) + ".");
             var sent = Wait(ugc, utils, SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, update, note == "" ? null : Text(note)), 8, 3404, 600, update);
             if (BitConverter.ToInt32(sent, 0) != 1) throw new Exception("Not uploaded: " + Reason(BitConverter.ToInt32(sent, 0)));
             if (sent[4] != 0) Console.WriteLine("Steam wants you to accept the Workshop agreement on the item's page before others can see it.");
@@ -181,7 +191,7 @@ public static class WorkshopUpload
 
 function Read-Text([string]$path) { if ($path) { [IO.File]::ReadAllText($path).Trim() } else { "" } }
 try {
-    $id = [WorkshopUpload]::Run($Kenshi, [uint64]$Item, $Content, $Preview, (Read-Text $TitleFile), (Read-Text $DescriptionFile), (Read-Text $NoteFile), $Visibility, [bool]$Check)
+    $id = [WorkshopUpload]::Run($Kenshi, [uint64]$Item, $Content, $Preview, (Read-Text $TitleFile), (Read-Text $DescriptionFile), (Read-Text $NoteFile), $Pictures, $Visibility, [bool]$Check)
     if (-not $Check) { Write-Output "ITEM $id" }
     exit 0
 } catch {
