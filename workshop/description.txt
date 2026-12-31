@@ -3,8 +3,6 @@ Three new ways to grow your faction: hire people, win over the prisoners you tre
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
-[img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/rc_2_loyalty.jpg[/img]
-
 [url=https://mods.sivert.io/recruit][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/guide.jpg[/img][/url]
 [b]For more details, pictures and help, visit [url=https://mods.sivert.io/recruit]mods.sivert.io/recruit[/url][/b]
 
