@@ -14,6 +14,8 @@ namespace Recruit;
 public sealed class RecruitMod : IMod
 {
     internal static readonly RecruitSettings Settings = new();
+    // The settings of the game being played: yours, or the server's in a shared game, so everyone sees the price that's really asked
+    internal static volatile RecruitSettings Now = Settings;
 
     public void Initialize(ModContext context)
     {
@@ -26,10 +28,15 @@ public sealed class RecruitMod : IMod
         context.RegisterCommand("recruit.invite", new InviteCodec());
         context.RegisterCommand("recruit.pay", new PayTalkCodec());
         context.RegisterCommand("recruit.paymode", new PayModeCodec());
+        context.RegisterSnapshotExtra("recruit.view", new RecruitViewCodec());
         context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
             build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
             SystemAnchor.End);
-        context.AddFrame(frame => RecruitUi.Snapshot = frame.Snapshot);
+        context.AddFrame(frame =>
+        {
+            RecruitUi.Snapshot = frame.Snapshot;
+            RecruitSystem.Receive(frame.Snapshot);
+        });
         context.AddUi(new RecruitUi());
         new PayWindow(context).Register();
         ShareJailers(context);
@@ -48,7 +55,7 @@ public sealed class RecruitMod : IMod
             (Action<int>)(mode => context.Enqueue(new PrisonerModeCommand(CharacterId.None, (PrisonerMode)mode) { Tick = context.Tick })));
         process.SetData("sivert.recruit.prisoners.get",
             (Func<IReadOnlyList<(CharacterId, string, int, bool, bool, float, float, float, float)>>)(() => RecruitSystem.PublishedRows));
-        process.SetData("sivert.recruit.asks", (Func<bool>)(() => !Settings.RecruitWithoutAsking));
+        process.SetData("sivert.recruit.asks", (Func<bool>)(() => !Now.RecruitWithoutAsking));
         process.SetData("sivert.recruit.prisoner.mode.set",
             (Action<CharacterId, int>)((who, mode) => context.Enqueue(new PrisonerModeCommand(who, (PrisonerMode)mode) { Tick = context.Tick })));
         process.SetData("sivert.recruit.prisoner.approve.set",
@@ -147,7 +154,7 @@ static class Rules
     // Base price, times (1 + level/15)^curve, times (1 + members x per-member %), rounded to 100 cats
     public static long Price(float combatLevel, int factionHeads)
     {
-        var s = RecruitMod.Settings;
+        var s = RecruitMod.Now;
         double fighter = Math.Pow(1 + Math.Max(0, combatLevel) / 15.0, s.FighterCurve);
         double crowd = 1 + Math.Max(0, factionHeads) * s.PerMemberPercent / 100.0;
         double price = s.BasePrice * fighter * crowd;
@@ -160,18 +167,18 @@ static class Rules
 
     static double Worth(Func<StatsEnumerated, float> skill) => Math.Max(CombatLevel(skill), Trades.Max(skill) * 0.75);
 
-    static double Curve(double level) => Math.Pow(1 + Math.Max(0, level) / 15.0, RecruitMod.Settings.FighterCurve);
+    static double Curve(double level) => Math.Pow(1 + Math.Max(0, level) / 15.0, RecruitMod.Now.FighterCurve);
 
     // Wages mode is half of Realistic for the weakest, and skill adds less on top
     static double Asks(double worth) => RecruitSystem.Pay == PayMode.Realistic ? Curve(worth) : 0.5 * Math.Pow(Curve(worth), 0.6);
 
     // What they want when they join. Outside Simple it's a part of the base price, and the size of your faction doesn't matter
     public static long Fee(Func<StatsEnumerated, float> skill, int factionHeads) => RecruitSystem.Pay == PayMode.Simple ? Price(CombatLevel(skill), factionHeads)
-        : (long)Math.Round(RecruitMod.Settings.BasePrice * Asks(Worth(skill)) * RecruitMod.Settings.UpFront / 100 / 100) * 100;
+        : (long)Math.Round(RecruitMod.Now.BasePrice * Asks(Worth(skill)) * RecruitMod.Now.UpFront / 100 / 100) * 100;
 
     // A new person's pay for 30 days
     public static long Monthly(Func<StatsEnumerated, float> skill) =>
-        RecruitSystem.Pay == PayMode.Simple ? 0 : (long)Math.Round(RecruitMod.Settings.MonthlyPay * Asks(Worth(skill)) / 100) * 100;
+        RecruitSystem.Pay == PayMode.Simple ? 0 : (long)Math.Round(RecruitMod.Now.MonthlyPay * Asks(Worth(skill)) / 100) * 100;
 
     // Pay drops evenly as they settle in
     public static double PayNow(long pay, double settled) => pay * (1 - Math.Clamp(settled, 0, 100) / 100);
@@ -188,7 +195,7 @@ static class Rules
 
     // How long this one takes to win over and to break, against the usual: from half to double, most near 1. Worked out from their lasting id,
     // so it's theirs for good and needs no room in the save
-    public static (double Loyalty, double Despair) Will(ulong id) => RecruitMod.Settings.Willpower ? (Stretch(id, 1), Stretch(id, 3)) : (1, 1);
+    public static (double Loyalty, double Despair) Will(ulong id) => RecruitMod.Now.Willpower ? (Stretch(id, 1), Stretch(id, 3)) : (1, 1);
 
     // Two even rolls added up, so the middle is the most common
     static double Stretch(ulong id, ulong salt) => Math.Pow(2, Roll(id, salt) + Roll(id, salt + 1) - 1);
@@ -205,7 +212,7 @@ static class Rules
     // The same in words, for the loyalty tooltip
     public static string Describe(ulong id)
     {
-        if (!RecruitMod.Settings.Willpower) return "";
+        if (!RecruitMod.Now.Willpower) return "";
         var (loyalty, despair) = Will(id);
         string? win = loyalty switch { < 0.75 => "easy to win over", > 1.6 => "really holding a grudge", > 1.3 => "hard to win over", _ => null };
         string? broken = despair switch { < 0.75 => "easy to break", > 1.6 => "iron-willed", > 1.3 => "hard to break", _ => null };

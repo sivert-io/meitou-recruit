@@ -118,12 +118,14 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     public void Ready(World world, bool fromSave)
     {
+        RecruitMod.Now = RecruitMod.Settings;
         _lastHour = world.GameHours;
         FindSavedLoads(world);
         Publish();
         PublishPayMode();
         PublishWages(world.GameHours);
         FindSkeletons(world);
+        FindOffers(world);
         LookOver(world, tell: false);
     }
 
@@ -132,7 +134,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     public void SlowWorld(World world)
     {
         // Test switch for the headless checker, which can't press the Jailer toggle: everyone of the player's becomes a jailer
-        if (Testing && !_testSeeded)
+        if (Testing && !_testSeeded && Here(world))
         {
             int without = 0, asked = 0;
             for (int slot = 0; slot < world.Characters.Next.Length; slot++)
@@ -171,7 +173,11 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 if (TestMode != "names") close = 40;
             }
         }
-        if (world.Tick % 30 == 0) FindSkeletons(world);
+        if (world.Tick % 30 == 0)
+        {
+            FindSkeletons(world);
+            FindOffers(world);
+        }
         StepWages(world);
         if (_errands.Count > 0) StepErrands(world);
         if (_loads.Count > 0 || _loadsForSave.Count > 0) NoteLoads(world);
@@ -296,9 +302,11 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         bool caged = npc.IsImprisoned;
         if (caged && !(IsSkeleton(npc) && InPlayerCage(world, npc))) return;
         if (Cold(world, command.Talker) is not { IsPlayer: true } talker) return;
-        if (world.Player.Money < command.Price)
+        // The price is worked out here, never taken from the one who asks
+        var (price, pay) = Asks(npc, SquadManagement.FactionHeads(world));
+        if (world.Player.Money < price)
         {
-            context.Log($"{npc.Name}: not enough cats ({world.Player.Money} of {command.Price})");
+            context.Log($"{npc.Name}: not enough cats ({world.Player.Money} of {price})");
             return;
         }
 
@@ -315,10 +323,10 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             return;
         }
 
-        world.Player.Money -= command.Price;
-        StartWage(world, npc.LastingId.Value, Rules.Monthly(stat => npc.Stats?.Stored(stat) ?? 0));
+        world.Player.Money -= price;
+        StartWage(world, npc.LastingId.Value, pay);
         if (caged && _prisoners.Remove(npc.LastingId.Value)) Publish();
-        context.Log($"hired {was}{Named(was, npc)} for {command.Price} cats");
+        context.Log($"hired {was}{Named(was, npc)} for {price} cats");
     }
 
     void Feed(World world, FeedCommand command)
@@ -927,6 +935,14 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     static bool InPlayerCage(World world, CharacterCold cold) =>
         cold.InWhat is { } cageId && world.Fixtures.Find(cageId) is { } cage && cage.Owner == world.Player.Faction;
+
+    // A server keeps the player's people out of the world until someone joins, so the test switches wait for that
+    static bool Here(World world)
+    {
+        for (int slot = 0; slot < world.Characters.HighWater; slot++)
+            if (Cold(world, world.Characters.IdOf(slot)) is { IsPlayer: true }) return true;
+        return false;
+    }
 
     static CharacterCold? Cold(World world, CharacterId id) =>
         !id.IsNone && world.Characters.TryResolveNext(id, out int slot) ? world.Characters.Cold(slot) : null;

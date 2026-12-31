@@ -68,6 +68,12 @@ sealed class PayWindow(ModContext context)
             Hold();
             return;
         }
+        // Someone else in a shared game answered first
+        if (RecruitSystem.PublishedAsked && !_answered)
+        {
+            _answered = true;
+            context.Interface.CloseWindow(Id);
+        }
         if (context.Interface.IsWindowOpen(Id)) return;
         // Closed without an answer: it stays as it is, and the question doesn't come back
         if (!_answered) Choose(RecruitSystem.Pay);

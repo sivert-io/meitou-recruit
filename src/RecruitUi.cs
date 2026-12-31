@@ -38,7 +38,10 @@ sealed class RecruitUi : IUiExtension
                 })];
             }
             if (loyalty < 100 && IsSkeleton(npc))
-                return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%. Repairs win a skeleton over, waiting doesn't.", context.Leave), HireReply(context, snapshot, npc, player)];
+            {
+                var waiting = new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%. Repairs win a skeleton over, waiting doesn't.", context.Leave);
+                return RecruitSystem.Offer(npc, snapshot.FactionHeads) is { } wants ? [waiting, HireReply(context, snapshot, npc, player, wants)] : [waiting];
+            }
             if (loyalty < 100)   // not ready: show how far along they are, so the talk doesn't look broken
                 return [new UiDialogueReply($"[Recruit] Not ready to join yet. Loyalty {loyalty:0}%, despair {despair:0}% (either at 100%).", context.Leave)];
             return [new UiDialogueReply(IsSkeleton(npc) ? "[Recruit] You're as good as new. Join us." : "[Recruit] You've been treated well here. Join us.", () =>
@@ -50,13 +53,13 @@ sealed class RecruitUi : IUiExtension
 
         if (npc.HostileToPlayer || npc.Down) return [];
 
-        return [HireReply(context, snapshot, npc, player)];
+        return RecruitSystem.Offer(npc, snapshot.FactionHeads) is { } asks ? [HireReply(context, snapshot, npc, player, asks)] : [];
     }
 
-    static UiDialogueReply HireReply(UiDialogueContext context, WorldSnapshot snapshot, CharacterSnapshot npc, CharacterSnapshot player)
+    static UiDialogueReply HireReply(UiDialogueContext context, WorldSnapshot snapshot, CharacterSnapshot npc, CharacterSnapshot player,
+        (long Fee, long Pay) asks)
     {
-        var skill = Rules.Stored(npc.StoredSkills);
-        long price = Rules.Fee(skill, snapshot.FactionHeads), pay = Rules.Monthly(skill);
+        var (price, pay) = asks;
         string offer = pay == 0 ? $"{price:N0} cats" : price == 0 ? $"{pay:N0} cats a month" : $"{price:N0} cats now and {pay:N0} a month";
         long money = snapshot.Viewer.Money;
         if (money < price) return new UiDialogueReply($"[Recruit] Join me for {offer}. (You only have {money:N0}.)", () => { });
@@ -197,14 +200,14 @@ sealed class RecruitUi : IUiExtension
             verbs.Add(new("Recruit", () => context.Enqueue(new InviteCommand(prisoner.Id, feeder, Broken: despair >= 100) { Tick = context.Tick })));
         else
         {
-            if (!RecruitMod.Settings.RecruitWithoutAsking)
+            if (!RecruitMod.Now.RecruitWithoutAsking)
             {
                 bool approved = RecruitSystem.PublishedRows.Any(row => row.Who == prisoner.Id && row.Approved);
                 verbs.Add(new(approved ? "Ask me before they join" : "Recruit when ready",
                     () => context.Enqueue(new ApproveCommand(prisoner.Id, !approved) { Tick = context.Tick })));
             }
-            if (skeleton && Rules.Fee(Rules.Stored(prisoner.StoredSkills), snapshot.FactionHeads) is var price && snapshot.Viewer.Money >= price)
-                verbs.Add(new(Rules.Monthly(Rules.Stored(prisoner.StoredSkills)) is > 0 and var pay ? $"Pay {price:N0} cats and {pay:N0} a month to join" : $"Pay {price:N0} cats to join", () => context.Enqueue(new HireCommand(prisoner.Id, feeder, price) { Tick = context.Tick })));
+            if (skeleton && RecruitSystem.Offer(prisoner, snapshot.FactionHeads) is var (price, pay) && snapshot.Viewer.Money >= price)
+                verbs.Add(new(pay > 0 ? $"Pay {price:N0} cats and {pay:N0} a month to join" : $"Pay {price:N0} cats to join", () => context.Enqueue(new HireCommand(prisoner.Id, feeder, price) { Tick = context.Tick })));
             verbs.Add(new(skeleton ? $"Loyalty {loyalty:0}%, repairs raise it" : $"Loyalty {loyalty:0}% / Despair {despair:0}%", () => { }));
         }
         return verbs;

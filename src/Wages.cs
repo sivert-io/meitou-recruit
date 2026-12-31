@@ -110,6 +110,7 @@ sealed partial class RecruitSystem
                 (deal.LateSince, deal.ExtraPatience, deal.AgreedToWait, deal.Warned) = (world.GameHours, 0, false, false);
         }
         PublishPayMode();
+        FindOffers(world);
         PublishWages(world.GameHours);
     }
 
@@ -425,7 +426,7 @@ sealed partial class RecruitSystem
     // Then it asks each of them everything there is to ask
     void SeedWages(World world)
     {
-        if (!_wagesSeeded && world.Tick >= 60)
+        if (!_wagesSeeded && world.Tick >= 60 && Here(world))
         {
             _wagesSeeded = true;
             Tell(world, $"test: loaded as {_pay}, asked {_asked}");
