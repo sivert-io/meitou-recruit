@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Network;
 
@@ -141,6 +142,19 @@ sealed partial class RecruitSystem
             return;
         }
 
+        // While all of a clan's players are offline its people wait too: nobody gets paid, loses patience or settles in
+        if (Coop.Server(world) && Present(world) is null)
+        {
+            foreach (var deal in _hired.Values)
+            {
+                deal.PaidUntil += hours;
+                if (deal.Late) deal.LateSince += hours;
+            }
+            _payday += hours;
+            PublishWages(now);
+            return;
+        }
+
         var s = RecruitMod.Settings;
         var people = new List<(ulong Id, CharacterId Who, CharacterCold Cold, Hired Deal)>();
         var seen = new HashSet<ulong>();
@@ -256,6 +270,7 @@ sealed partial class RecruitSystem
     void LoseUnpaid(World world, List<(ulong Id, CharacterId Who, CharacterCold Cold, Hired Deal)> people, double now)
     {
         if (_pay != PayMode.Realistic) return;   // they only grumble
+        int own = Own(world);
         foreach (var p in people.Where(p => p.Deal.Late))
         {
             double left = LeavesIn(p.Deal, now);
@@ -267,9 +282,10 @@ sealed partial class RecruitSystem
                 continue;
             }
             // Nobody walks out while they're knocked out, held by someone or carried. The game also keeps your last person
-            if (left > 0 || p.Cold.IsImprisoned || p.Cold.Medical is { Unconscious: true } || Own(world) <= 1) continue;
-            // The order has to come from someone in the clan. And nobody walks out while you're all offline
-            if (world.Players.Seats.FirstOrDefault(seat => seat.Faction == Clan.Me && (seat.Id == 0 || !seat.Away)) is not { } seat) continue;
+            if (left > 0 || p.Cold.IsImprisoned || p.Cold.Medical is { Unconscious: true } || own <= 1) continue;
+            // The order has to come from someone in the clan
+            if (Present(world) is not { } seat) continue;
+            own--;
             _hired.Remove(p.Id);
             _jailers.Remove(p.Id);
             Say(world, p.Who, "That's it. I'm done working for nothing.", onlyWhenFree: false);
@@ -277,6 +293,10 @@ sealed partial class RecruitSystem
             world.Commands.Enqueue(new DismissCommand(p.Who) { Tick = world.Tick + 1, Seat = seat.Id });
         }
     }
+
+    // Someone of the clan who's playing now. On a server the first seat is the server's own, and nobody sits there
+    static PlayerSeat? Present(World world) =>
+        world.Players.Seats.FirstOrDefault(seat => seat.Faction == Clan.Me && (seat.Id == 0 ? !Coop.Server(world) : !seat.Away));
 
     static int Own(World world)
     {

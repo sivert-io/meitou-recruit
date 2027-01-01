@@ -25,6 +25,7 @@ sealed class Prisoner
     public double LastFed = double.NegativeInfinity;
     public double LastHealed = double.NegativeInfinity;
     public PrisonerMode Mode = PrisonerMode.Follow;        // how jailers handle them, when not as everyone else
+    public double LastFoodTry = double.NegativeInfinity;   // a jailer's last trip for food that failed
     public double LastTreatTry = double.NegativeInfinity;  // a jailer's last first aid order for them
     public bool Approved;   // the player said yes: they join by themselves once ready
     public bool Told;       // the player was told they're ready
@@ -331,12 +332,21 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     void Feed(World world, FeedCommand command)
     {
-        if (Ours(world, command.Feeder) is not { IsPlayer: true, Inventory: not null }) return;
+        if (Ours(world, command.Feeder) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Inventory: not null, Medical: not { Unconscious: true } } feeder) return;
         if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0, Medical: not null } prisonerCold) return;
         if (!InPlayerCage(world, prisonerCold) || IsSkeleton(prisonerCold)) return;
-        _errands.Remove(command.Feeder);
+        Drop(world, command.Feeder);
 
-        if (FeedFromBag(world, command.Feeder, command.Prisoner)) return;
+        if (CagePosition(world, prisonerCold) is { } cage && Where(world, command.Feeder) is { } here && Flat(here, cage) > CageReach)
+        {
+            if (Carried(feeder).Any(i => i.IsFood && i.Quantity > 0))
+            {
+                var errand = new Errand { Prisoner = command.Prisoner, AtCage = true, Started = world.GameHours };
+                if (Walk(world, command.Feeder, cage, errand)) _errands[command.Feeder] = errand;
+                return;
+            }
+        }
+        else if (FeedFromBag(world, command.Feeder, command.Prisoner)) return;
         StartErrand(world, command.Feeder, command.Prisoner);
     }
 
@@ -415,18 +425,36 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         Say(world, feeder, "I'll get some food.", onlyWhenFree: false);
     }
 
+    // Forgets an errand, and the walk with it when that's all they have to do. An order of the player's stays
+    void Drop(World world, CharacterId who)
+    {
+        if (!_errands.Remove(who, out var errand) || errand.Order is null || !world.Characters.TryResolveNext(who, out int slot)) return;
+        if (world.Characters.Cold(slot) is { } cold && ReferenceEquals(cold.OrderQueue.Front, errand.Order) && cold.OrderQueue.Count == 1) PlayerOrders.Stop(world, slot, cold);
+    }
+
+    // The boxes of the townspeople in the Fiefdom mod, and those where everything gets burned
+    (HashSet<string> Stock, HashSet<string> Burning) _town = ([], []);
+    long _townAt = -1;
+    (HashSet<string> Stock, HashSet<string> Burning) TownBoxes(World world)
+    {
+        if (_townAt != world.Tick) (_town, _townAt) = ((Town.Stock(world), Town.Burning(world)), world.Tick);
+        return _town;
+    }
+
     // The player's store holding the item that suits best, then the one the storage levels rank highest, then the nearest: machine storages and
-    // unlocked containers, none that is Forbidden for taking
+    // unlocked containers, none that is Forbidden for taking or further away than jailers go
     (string Id, Vector3 Position, float Taste)? FindStore(World world, CharacterId who, Func<ItemInstance, bool> wanted, Func<ItemInstance, float> taste)
     {
         if (Where(world, who) is not { } here) return null;
         int faction = Clan.Faction;
+        var town = TownBoxes(world);
         (string Id, Vector3 Position, float Taste)? best = null;
         var bestRank = StoragePriority.Forbidden;
         float bestD = float.MaxValue;
 
         void Consider(string id, Vector3 at, Inventory stock)
         {
+            if (Flat(here, at) > RecruitMod.Settings.JailerRange || town.Stock.Contains(id) || town.Burning.Contains(id)) return;
             float suits = stock.Items.Where(i => wanted(i) && i.Quantity > 0).Select(taste).DefaultIfEmpty(float.MaxValue).Min();
             if (suits == float.MaxValue) return;
             var rank = world.StorageRank(who, id, StorageUse.Take, null);
@@ -471,13 +499,13 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                     _errands.Remove(feeder);
                     PutAway(world, feeder, carrier, errand.Store, errand.Misses);
                 }
-                else _errands.Remove(feeder);
+                else Drop(world, feeder);
                 continue;
             }
             if (Ours(world, feeder) is not { IsPlayer: true, DiedTick: < 0 } cold || world.GameHours - errand.Started > ErrandHours
                     || Cold(world, errand.Prisoner) is not { IsImprisoned: true, DiedTick: < 0 } prisonerCold || !InPlayerCage(world, prisonerCold))
             {
-                _errands.Remove(feeder);
+                Drop(world, feeder);
                 continue;
             }
             var front = cold.OrderQueue.Front;
@@ -496,6 +524,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                         Taste(world, best: !errand.Kit && !errand.Ration && Handling(Get(prisonerCold.LastingId.Value)) == PrisonerMode.WinOver));
                 if (!taken)
                 {
+                    if (!errand.Kit) Get(prisonerCold.LastingId.Value).LastFoodTry = world.GameHours;
                     Say(world, feeder, errand.Kit ? IsSkeleton(prisonerCold) ? "Couldn't get a repair kit." : "Couldn't get a first aid kit." : "Couldn't get the food.", onlyWhenFree: false);
                     _errands.Remove(feeder);
                     continue;
@@ -524,6 +553,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 continue;
             }
             bool fed = CagePosition(world, prisonerCold) is { } cagePos && Flat(here, cagePos) <= CageReach && FeedFromBag(world, feeder, errand.Prisoner, errand.Ration);
+            if (!fed) Get(prisonerCold.LastingId.Value).LastFoodTry = world.GameHours;
             Trace($"{cold.Name} {(fed ? "fed" : "could not feed")} {prisonerCold.Name}");
         }
     }
@@ -558,7 +588,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         else
         {
             _jailers.Remove(id);
-            _errands.Remove(command.Who);
+            Drop(world, command.Who);
         }
         Publish();
     }
@@ -726,7 +756,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         var sentenced = Town.Sentenced(world);      // Fiefdom's townspeople take care of them
         foreach (var jailer in Rounds(world))
         {
-            if (Ours(world, jailer) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } cold)
+            if (Ours(world, jailer) is not { IsPlayer: true, IsImprisoned: false, InCombat: false, DiedTick: < 0, Medical: { Unconscious: false } } cold)
                 continue;
             if (_errands.ContainsKey(jailer) || cold.OrderQueue.Front is not null || Where(world, jailer) is not { } here) continue;
 
@@ -754,7 +784,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 var mode = Handling(prisoner);
                 if (mode == PrisonerMode.Off) continue;
                 bool ration = mode == PrisonerMode.Break;
-                bool hungry = !IsSkeleton(prisonerCold) && med.Hunger < (ration ? RationBelow(firstAid, prisonerCold) : MedicalState.MaxHunger * RecruitMod.Settings.JailerFeedBelow / 100f);
+                bool hungry = !IsSkeleton(prisonerCold) && world.GameHours - prisoner.LastFoodTry >= TreatRetryHours && med.Hunger < (ration ? RationBelow(firstAid, prisonerCold) : MedicalState.MaxHunger * RecruitMod.Settings.JailerFeedBelow / 100f);
                 if (hungry && !(food ??= Carried(cold).Any(i => i.IsFood && i.Quantity > 0) || FindStore(world, jailer, i => i.IsFood, _ => 0) is not null))
                 {
                     hungry = false;
@@ -901,7 +931,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     bool Room(World world, CharacterCold talker, CharacterId who)
     {
         if (population is null) return false;
-        if (SquadFull is null || world.Squads.All.Any(s => s.Faction == talker.Faction && SquadFull.Invoke(population, [world, s]) is false)) return true;
+        if (SquadFull is null || world.Squads.All.Any(s => s.Faction == talker.Faction && !s.Independent && SquadFull.Invoke(population, [world, s]) is false)) return true;
         if (world.GameHours - _saidNoRoom >= NoRoomEveryHours)
         {
             _saidNoRoom = world.GameHours;
@@ -925,10 +955,10 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     bool JoinAny(World world, CharacterId who, CharacterCold talker)
     {
-        if (population!.JoinPlayerSquad(world, who, talker.SquadId)) return true;
-        foreach (var squad in world.Squads.All.Where(s => s.Faction == talker.Faction && s.Id != talker.SquadId).OrderBy(s => s.Id))
+        if (Led(world, talker) && population!.JoinPlayerSquad(world, who, talker.SquadId)) return true;
+        foreach (var squad in world.Squads.All.Where(s => s.Faction == talker.Faction && !s.Independent && s.Id != talker.SquadId).OrderBy(s => s.Id))
         {
-            if (population.JoinPlayerSquad(world, who, squad.Id)) return true;
+            if (population!.JoinPlayerSquad(world, who, squad.Id)) return true;
         }
         return false;
     }

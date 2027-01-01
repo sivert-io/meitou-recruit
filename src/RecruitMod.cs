@@ -182,7 +182,7 @@ static class Rules
 
     // A new person's pay for 30 days
     public static long Monthly(Func<StatsEnumerated, float> skill) =>
-        RecruitSystem.Pay == PayMode.Simple ? 0 : (long)Math.Round(RecruitMod.Now.MonthlyPay * Asks(Worth(skill)) / 100) * 100;
+        RecruitSystem.Pay == PayMode.Simple ? 0 : Math.Max(100, (long)Math.Round(RecruitMod.Now.MonthlyPay * Asks(Worth(skill)) / 100) * 100);
 
     // Pay drops evenly as they settle in
     public static double PayNow(long pay, double settled) => pay * (1 - Math.Clamp(settled, 0, 100) / 100);

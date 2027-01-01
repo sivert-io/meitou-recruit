@@ -43,7 +43,7 @@ sealed partial class RecruitSystem
         foreach (var machine in world.Machines.All)
         {
             if (machine is not { Data.IsStorage: true, Closed: false, ShopStock: false, Storage: { } storage }) continue;
-            if (world.Buildings.Find(machine.Site) is not { Complete: true, Destroyed: false } site || site.Owner != Clan.Faction) continue;
+            if (world.Buildings.Find(machine.Site) is not { Complete: true, Destroyed: false } site || site.Owner != Clan.Faction || TownBoxes(world).Burning.Contains(machine.Site)) continue;
             float d = Flat(from, site.Position);
             if (d > RecruitMod.Settings.JailerRange || !machine.Data.TakesLoot(item.Record, item.Type) || !HasRoom(storage, item)) continue;
             var priority = world.StorageRank(who, machine.Site, StorageUse.Put, item.Record);
@@ -170,12 +170,17 @@ sealed partial class RecruitSystem
         else Stash(world, who, cold);
     }
 
+    // Out of the world while their player is offline
+    static bool Away(World world, CharacterId who) => !who.IsNone && !world.Characters.TryResolveNext(who, out _)
+        && world.Characters.IdOf(who.Slot) == who && world.Characters.Cold(who.Slot) is { DiedTick: < 0 } cold && Clan.Mine(cold);
+
     // Whoever was called away with a prisoner's things on them puts them away once they're free
     void FinishLoads(World world)
     {
         foreach (var who in _loads.Keys.ToList())
         {
             if (_errands.ContainsKey(who)) continue;
+            if (Away(world, who)) continue;
             if (Ours(world, who) is not { IsPlayer: true, DiedTick: < 0 } cold) _loads.Remove(who);
             else if (cold is { IsImprisoned: false, InCombat: false, Medical: { Unconscious: false } } && cold.OrderQueue.Front is null && !Resting(cold)) Stash(world, who, cold);
         }
@@ -245,7 +250,7 @@ sealed partial class RecruitSystem
     // Kept up to date while things are carried, since saving can't look people up
     List<(ulong Who, string Record, int Count)> _loadsForSave = [];
     void NoteLoads(World world) => _loadsForSave = _loads.Count == 0 ? [] :
-        [.. _loads.SelectMany(pair => pair.Value.Select(l => (world.LastingIds.GetOrGive(pair.Key).Value, l.Item.Record, l.Count))).OrderBy(l => l.Value)];
+        [.. _loads.SelectMany(pair => pair.Value.Select(l => (Value: Away(world, pair.Key) ? world.Characters.Cold(pair.Key.Slot)!.LastingId.Value : world.LastingIds.GetOrGive(pair.Key).Value, l.Item.Record, l.Count))).OrderBy(l => l.Value)];
 
     void FindSavedLoads(World world)
     {
