@@ -20,6 +20,7 @@ sealed class PayWindow(ModContext context)
     ];
 
     int _world = -1;
+    int _clan = int.MinValue;
     double _shown;   // seconds of plain game on screen, without the character editor
     bool _asking, _answered, _broken;
     PayMode? _picked;    // marked in the window, but not saved yet
@@ -51,11 +52,12 @@ sealed class PayWindow(ModContext context)
             frame.Notify(say);
         }
         if (!context.Interface.IsWindowOpen(Id)) _picked = null;
-        if (frame.WorldNumber != _world)
+        int clan = frame.Snapshot.Viewer.Faction;
+        if (frame.WorldNumber != _world || clan != _clan)
         {
-            // Another game was loaded: its own answer counts, not the one from before
+            // Another game was loaded, or they play for another clan now: its own answer counts, not the one from before
             if (_asking) context.Interface.CloseWindow(Id);
-            (_world, _asking, _answered, _broken, _shown) = (frame.WorldNumber, false, false, false, 0);
+            (_world, _clan, _asking, _answered, _broken, _shown) = (frame.WorldNumber, clan, false, false, false, 0);
             Resume();
         }
         if (!_asking)
@@ -68,7 +70,15 @@ sealed class PayWindow(ModContext context)
             Hold();
             return;
         }
-        // Someone else in a shared game answered first
+        // On a server the character editor can come after the question, and it closes every window. That's no answer, so it's asked again
+        if (!_answered && frame.IsOpen("editor"))
+        {
+            context.Interface.CloseWindow(Id);
+            (_asking, _shown) = (false, 0);
+            Resume();
+            return;
+        }
+        // Someone else in the same clan answered first
         if (RecruitSystem.PublishedAsked && !_answered)
         {
             _answered = true;

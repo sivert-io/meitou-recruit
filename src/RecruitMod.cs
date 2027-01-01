@@ -28,10 +28,14 @@ public sealed class RecruitMod : IMod
         context.RegisterCommand("recruit.invite", new InviteCodec());
         context.RegisterCommand("recruit.pay", new PayTalkCodec());
         context.RegisterCommand("recruit.paymode", new PayModeCodec());
-        context.RegisterSnapshotExtra("recruit.view", new RecruitViewCodec());
-        context.AddSystem("recruit", build => new RecruitSystem(context, build.Find<Meitou.Simulation.Population.PopulationSystem>(),
-            build.Find<Meitou.Simulation.Dialogue.DialogueSystem>(), build.Find<Meitou.Simulation.Trading.TradeSystem>()),
-            SystemAnchor.End);
+        context.RegisterSnapshotExtra("recruit.view", new RecruitViewsCodec());
+        context.AddSystem("recruit", build =>
+        {
+            var population = build.Find<Meitou.Simulation.Population.PopulationSystem>();
+            var dialogue = build.Find<Meitou.Simulation.Dialogue.DialogueSystem>();
+            var trade = build.Find<Meitou.Simulation.Trading.TradeSystem>();
+            return new RecruitClans(() => new RecruitSystem(context, population, dialogue, trade));
+        }, SystemAnchor.End);
         context.AddFrame(frame =>
         {
             RecruitUi.Snapshot = frame.Snapshot;

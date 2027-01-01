@@ -33,8 +33,8 @@ sealed class Prisoner
     public bool Ready => Loyalty >= 100 || Despair >= 100;
 }
 
-// The simulation side: loyalty each game hour, the feed and heal bonuses, and the hire, feed and invite commands
-sealed partial class RecruitSystem(ModContext context, PopulationSystem? population, DialogueSystem? dialogue, Meitou.Simulation.Trading.TradeSystem? trade) : ITickSystem, IHealthChangeObserver, IModSaveData, IWorldReady, IPausedCommandHandler
+// The simulation side for one clan: loyalty each game hour, the feed and heal bonuses, and the hire, feed and invite commands
+sealed partial class RecruitSystem(ModContext context, PopulationSystem? population, DialogueSystem? dialogue, Meitou.Simulation.Trading.TradeSystem? trade) : IHealthChangeObserver, IModSaveData, IClanBrain<RecruitView>
 {
     const double FeedCooldownHours = 6;
     const double HealCooldownHours = 4;
@@ -139,7 +139,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             int without = 0, asked = 0;
             for (int slot = 0; slot < world.Characters.Next.Length; slot++)
             {
-                if (world.Characters.Cold(slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0 } c || SquadRegistry.IsAnimal(c)) continue;
+                if (Clan.Ours(world, slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0 } c || SquadRegistry.IsAnimal(c)) continue;
                 asked++;
                 if (c.LastingId.Value == 0) without++;
                 SetJailer(world, new JailerCommand(world.Characters.IdOf(slot), true) { Tick = world.Tick });
@@ -149,13 +149,13 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             _mode = TestMode is "1" or "autowin" ? PrisonerMode.WinOver : PrisonerMode.Break;
             _testSeeded = true;
             var market = trade?.Market(world);
-            foreach (var food in world.Machines.All.Where(m => world.Buildings.Find(m.Site)?.Owner == world.Player.Faction).Select(m => m.Storage).Concat(world.Fixtures.All.Where(f => f.Owner == world.Player.Faction).Select(f => f.Contents)).Where(i => i is not null)
+            foreach (var food in world.Machines.All.Where(m => world.Buildings.Find(m.Site)?.Owner == Clan.Faction).Select(m => m.Storage).Concat(world.Fixtures.All.Where(f => f.Owner == Clan.Faction).Select(f => f.Contents)).Where(i => i is not null)
                          .SelectMany(i => i!.Items).Where(i => i.IsFood).DistinctBy(i => i.Name))
                 Trace($"food: {food.Name} worth {market?.BaseValue(food)}, nutrition {food.Nutrition:0.00}");
             Trace($"test: {_jailers.Count} jailers");
         }
         // Once the cages are filled, bring everyone in them to the edge, so a short run shows rations and recruiting; the first is about to join
-        if (Testing && !_testEdged && world.Fixtures.Cages.Any(c => !c.Occupant.IsNone && c.Owner == world.Player.Faction))
+        if (Testing && !_testEdged && world.Fixtures.Cages.Any(c => !c.Occupant.IsNone && c.Owner == Clan.Faction))
         {
             _testEdged = true;
             DressUp(world);
@@ -163,7 +163,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             float close = TestMode == "names" ? 100 : 98;
             foreach (var cage in world.Fixtures.Cages)
             {
-                if (cage.Occupant.IsNone || cage.Owner != world.Player.Faction || Cold(world, cage.Occupant) is not { Medical: { } body } held) continue;
+                if (cage.Occupant.IsNone || cage.Owner != Clan.Faction || Cold(world, cage.Occupant) is not { Medical: { } body } held) continue;
                 var one = Get(world.LastingIds.GetOrGive(cage.Occupant).Value);
                 one.Approved = TestMode is "approve" or "names";
                 if (TestMode == "strip") body.Hunger = 1.8f;
@@ -197,8 +197,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         var kept = new HashSet<ulong>();
         foreach (var cage in world.Fixtures.Cages)
         {
-            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction) continue;
-            if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } cold) continue;
+            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != Clan.Faction) continue;
+            if (Cold(world, cage.Occupant) is not { IsPlayer: false, IsImprisoned: true, DiedTick: < 0, Medical: { } med } cold) continue;
             if (SquadRegistry.IsAnimal(cold)) continue;
 
             ulong id = world.LastingIds.GetOrGive(cage.Occupant).Value;
@@ -301,19 +301,19 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         // A skeleton in your own cage can be paid too, since one with nothing broken can't be won over
         bool caged = npc.IsImprisoned;
         if (caged && !(IsSkeleton(npc) && InPlayerCage(world, npc))) return;
-        if (Cold(world, command.Talker) is not { IsPlayer: true } talker) return;
+        if (Ours(world, command.Talker) is not { IsPlayer: true } talker) return;
         // The price is worked out here, never taken from the one who asks
-        var (price, pay) = Asks(npc, SquadManagement.FactionHeads(world));
-        if (world.Player.Money < price)
+        var (price, pay) = Asks(npc, SquadManagement.FactionHeads(world, Clan.Me));
+        if (Clan.Me.Money < price)
         {
-            context.Log($"{npc.Name}: not enough cats ({world.Player.Money} of {price})");
+            context.Log($"{npc.Name}: not enough cats ({Clan.Me.Money} of {price})");
             return;
         }
 
         if (caged)
         {
             if (!Room(world, talker, command.Talker)) return;
-            world.Fixtures.Release(world, command.Npc, world.Player.Faction);
+            world.Fixtures.Release(world, command.Npc, Clan.Faction);
         }
         string was = npc.Name;
         if (!Join(world, command.Npc, talker))
@@ -323,7 +323,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             return;
         }
 
-        world.Player.Money -= price;
+        Clan.Me.Money -= price;
         StartWage(world, npc.LastingId.Value, pay);
         if (caged && _prisoners.Remove(npc.LastingId.Value)) Publish();
         context.Log($"hired {was}{Named(was, npc)} for {price} cats");
@@ -331,7 +331,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     void Feed(World world, FeedCommand command)
     {
-        if (Cold(world, command.Feeder) is not { IsPlayer: true, Inventory: not null }) return;
+        if (Ours(world, command.Feeder) is not { IsPlayer: true, Inventory: not null }) return;
         if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0, Medical: not null } prisonerCold) return;
         if (!InPlayerCage(world, prisonerCold) || IsSkeleton(prisonerCold)) return;
         _errands.Remove(command.Feeder);
@@ -420,7 +420,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     (string Id, Vector3 Position, float Taste)? FindStore(World world, CharacterId who, Func<ItemInstance, bool> wanted, Func<ItemInstance, float> taste)
     {
         if (Where(world, who) is not { } here) return null;
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         (string Id, Vector3 Position, float Taste)? best = null;
         var bestRank = StoragePriority.Forbidden;
         float bestD = float.MaxValue;
@@ -461,7 +461,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         {
             if (errand.Stash)
             {
-                if (Cold(world, feeder) is { IsPlayer: true, DiedTick: < 0 } carrier && world.GameHours - errand.Started <= ErrandHours)
+                if (Ours(world, feeder) is { IsPlayer: true, DiedTick: < 0 } carrier && world.GameHours - errand.Started <= ErrandHours)
                 {
                     if (carrier.OrderQueue.Front is { } order)
                     {
@@ -474,7 +474,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 else _errands.Remove(feeder);
                 continue;
             }
-            if (Cold(world, feeder) is not { IsPlayer: true, DiedTick: < 0 } cold || world.GameHours - errand.Started > ErrandHours
+            if (Ours(world, feeder) is not { IsPlayer: true, DiedTick: < 0 } cold || world.GameHours - errand.Started > ErrandHours
                     || Cold(world, errand.Prisoner) is not { IsImprisoned: true, DiedTick: < 0 } prisonerCold || !InPlayerCage(world, prisonerCold))
             {
                 _errands.Remove(feeder);
@@ -552,7 +552,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     void SetJailer(World world, JailerCommand command)
     {
-        if (Cold(world, command.Who) is not { IsPlayer: true, IsImprisoned: false } || SquadRegistry.IsAnimal(Cold(world, command.Who)!)) return;
+        if (Ours(world, command.Who) is not { IsPlayer: true, IsImprisoned: false } || SquadRegistry.IsAnimal(Cold(world, command.Who)!)) return;
         ulong id = world.LastingIds.GetOrGive(command.Who).Value;
         if (command.On) _jailers.Add(id);
         else
@@ -593,8 +593,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         _recruitNow = false;
         foreach (var cage in world.Fixtures.Cages.ToList())
         {
-            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction) continue;
-            if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0 } cold || SquadRegistry.IsAnimal(cold)) continue;
+            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != Clan.Faction) continue;
+            if (Cold(world, cage.Occupant) is not { IsPlayer: false, IsImprisoned: true, DiedTick: < 0 } cold || SquadRegistry.IsAnimal(cold)) continue;
             if (!_prisoners.TryGetValue(cold.LastingId.Value, out var prisoner) || !prisoner.Approved || !prisoner.Ready) continue;
             var talker = Closest(world, [cage.Position], float.MaxValue, byWork: false);
             if (talker.IsNone) return;
@@ -610,15 +610,15 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         var rows = new List<(CharacterId, string, int, bool, bool, float, float, float, float)>();
         foreach (var cage in world.Fixtures.Cages)
         {
-            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction) continue;
-            if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } cold || SquadRegistry.IsAnimal(cold)) continue;
+            if (cage.Rack || cage.Occupant.IsNone || cage.Owner != Clan.Faction) continue;
+            if (Cold(world, cage.Occupant) is not { IsPlayer: false, IsImprisoned: true, DiedTick: < 0, Medical: { } med } cold || SquadRegistry.IsAnimal(cold)) continue;
             var prisoner = Get(world.LastingIds.GetOrGive(cage.Occupant).Value);
             if (tell) prisoner.LastCaged = world.GameHours;
             if (!prisoner.Ready) prisoner.Told = false;
             else if (tell && !prisoner.Told && !prisoner.Approved && !RecruitMod.Settings.RecruitWithoutAsking)
             {
                 prisoner.Told = true;
-                world.PostAll($"{cold.Name} is ready to join. Right-click them and pick Recruit.");
+                Clan.Post(world, $"{cold.Name} is ready to join. Right-click them and pick Recruit.");
                 Trace($"told: {cold.Name} is ready");
             }
             rows.Add((cage.Occupant, cold.Name, (int)Handling(prisoner), prisoner.Approved, med.Unconscious, med.Hunger, prisoner.Loyalty, prisoner.Despair,
@@ -653,14 +653,14 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     List<CharacterId> Rounds(World world)
     {
         var sentenced = Town.Sentenced(world);
-        var cages = world.Fixtures.Cages.Where(c => !c.Rack && !c.Occupant.IsNone && c.Owner == world.Player.Faction && !sentenced.Contains(c.Id)).Select(c => c.Position).ToList();
+        var cages = world.Fixtures.Cages.Where(c => !c.Rack && !c.Occupant.IsNone && c.Owner == Clan.Faction && !sentenced.Contains(c.Id)).Select(c => c.Position).ToList();
         if (cages.Count == 0) return [];
 
         var rounds = new List<CharacterId>();
         foreach (ulong lasting in _jailers.Order())
         {
             var id = world.LastingIds.Find(new LastingId(lasting));
-            if (Cold(world, id) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } || Where(world, id) is not { } at) continue;
+            if (Ours(world, id) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } || Where(world, id) is not { } at) continue;
             if (Resting(Cold(world, id)!)) continue;
             rounds.Add(id);
             cages.RemoveAll(cage => Flat(at, cage) <= RecruitMod.Settings.JailerRange);
@@ -686,8 +686,8 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         int bestWork = int.MaxValue;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (table.Cold(slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, InCombat: false, Medical: { Unconscious: false } } cold) continue;
-            if (cold.Faction != world.Player.Faction || SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || cold.OrderQueue.Front is not null || !Led(world, cold)) continue;
+            if (Clan.Ours(world, slot) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, InCombat: false, Medical: { Unconscious: false } } cold) continue;
+            if (cold.Faction != Clan.Faction || SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0 || cold.OrderQueue.Front is not null || !Led(world, cold)) continue;
             if (byWork && Resting(cold)) continue;
             int work = byWork ? Work(world, cold, (CharacterTask)table.Next[slot].Task) : 0;
             float d = places.Min(at => Flat(table.Next[slot].Position, at));
@@ -726,7 +726,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
         var sentenced = Town.Sentenced(world);      // Fiefdom's townspeople take care of them
         foreach (var jailer in Rounds(world))
         {
-            if (Cold(world, jailer) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } cold)
+            if (Ours(world, jailer) is not { IsPlayer: true, IsImprisoned: false, DiedTick: < 0, Medical: { Unconscious: false } } cold)
                 continue;
             if (_errands.ContainsKey(jailer) || cold.OrderQueue.Front is not null || Where(world, jailer) is not { } here) continue;
 
@@ -735,7 +735,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             bool? food = null;   // whether there is any to give, looked up once someone is hungry
             foreach (var cage in world.Fixtures.Cages)
             {
-                if (cage.Rack || cage.Occupant.IsNone || cage.Owner != world.Player.Faction || claimed.Contains(cage.Occupant) || sentenced.Contains(cage.Id)) continue;
+                if (cage.Rack || cage.Occupant.IsNone || cage.Owner != Clan.Faction || claimed.Contains(cage.Occupant) || sentenced.Contains(cage.Id)) continue;
                 if (Cold(world, cage.Occupant) is not { IsImprisoned: true, DiedTick: < 0, Medical: { } med } prisonerCold || SquadRegistry.IsAnimal(prisonerCold))
                     continue;
                 float d = Flat(here, cage.Position);
@@ -743,7 +743,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
                 ulong prisonerLasting = world.LastingIds.GetOrGive(cage.Occupant).Value;
                 var prisoner = Get(prisonerLasting);
 
-                if (RecruitMod.Settings.RecruitWithoutAsking && Handling(prisoner) != PrisonerMode.Off && prisoner.Ready && Room(world, cold, jailer))
+                if (RecruitMod.Settings.RecruitWithoutAsking && !prisonerCold.IsPlayer && Handling(prisoner) != PrisonerMode.Off && prisoner.Ready && Room(world, cold, jailer))
                 {
                     Trace($"jailer {cold.Name}: recruiting {prisonerCold.Name}");
                     Invite(world, new InviteCommand(cage.Occupant, jailer, Broken: prisoner.Loyalty < 100) { Tick = world.Tick });
@@ -807,7 +807,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
             else if (IsSkeleton(pick.Cold) && world.GameHours - _saidNoParts >= NoFoodEveryHours)
             {
                 _saidNoParts = world.GameHours;
-                world.PostAll($"{pick.Cold.Name} needs repairs, and there's no skeleton repair kit in storage.");
+                Clan.Post(world, $"{pick.Cold.Name} needs repairs, and there's no skeleton repair kit in storage.");
             }
         }
     }
@@ -816,7 +816,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     {
         if (world.GameHours - _saidNoFood < NoFoodEveryHours) return;
         _saidNoFood = world.GameHours;
-        world.PostAll("Your prisoners are hungry, and there's no food in storage for them.");
+        Clan.Post(world, "Your prisoners are hungry, and there's no food in storage for them.");
         Trace("told: no food");
     }
 
@@ -846,15 +846,15 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
     void Invite(World world, InviteCommand command)
     {
-        if (Cold(world, command.Prisoner) is not { IsImprisoned: true, DiedTick: < 0 } prisonerCold) return;
-        if (Cold(world, command.Talker) is not { IsPlayer: true } talker || !InPlayerCage(world, prisonerCold)) return;
+        if (Cold(world, command.Prisoner) is not { IsPlayer: false, IsImprisoned: true, DiedTick: < 0 } prisonerCold) return;
+        if (Ours(world, command.Talker) is not { IsPlayer: true } talker || !InPlayerCage(world, prisonerCold)) return;
         ulong id = prisonerCold.LastingId.Value;
         if (id == 0 || !_prisoners.TryGetValue(id, out var prisoner)) return;
         if (command.Broken ? prisoner.Despair < 100 : prisoner.Loyalty < 100) return;
 
         // The engine won't add someone still in a cage, so the cage is opened first; not when no squad has room, or they'd walk off free
         if (!Room(world, talker, command.Talker)) return;
-        world.Fixtures.Release(world, command.Prisoner, world.Player.Faction);
+        world.Fixtures.Release(world, command.Prisoner, Clan.Faction);
         string was = prisonerCold.Name;
         if (!Join(world, command.Prisoner, talker))
         {
@@ -880,7 +880,7 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
 
         var taken = new HashSet<string>();
         for (int slot = 0; slot < world.Characters.HighWater; slot++)
-            if (world.Characters.Cold(slot) is { IsPlayer: true } own) taken.Add(own.Name);
+            if (Clan.Ours(world, slot) is { IsPlayer: true } own) taken.Add(own.Name);
         for (ulong attempt = 0; attempt < 20; attempt++)
         {
             ulong roll = Rng.Hash(world.Seed, cold.LastingId.Value << 8 | attempt, RngPurpose.Name);
@@ -934,15 +934,18 @@ sealed partial class RecruitSystem(ModContext context, PopulationSystem? populat
     }
 
     static bool InPlayerCage(World world, CharacterCold cold) =>
-        cold.InWhat is { } cageId && world.Fixtures.Find(cageId) is { } cage && cage.Owner == world.Player.Faction;
+        cold.InWhat is { } cageId && world.Fixtures.Find(cageId) is { } cage && cage.Owner == Clan.Faction;
 
     // A server keeps the player's people out of the world until someone joins, so the test switches wait for that
     static bool Here(World world)
     {
         for (int slot = 0; slot < world.Characters.HighWater; slot++)
-            if (Cold(world, world.Characters.IdOf(slot)) is { IsPlayer: true }) return true;
+            if (Ours(world, world.Characters.IdOf(slot)) is { IsPlayer: true }) return true;
         return false;
     }
+
+    // The same, but only one of the clan's own people
+    static CharacterCold? Ours(World world, CharacterId id) => Cold(world, id) is { } cold && Clan.Mine(cold) ? cold : null;
 
     static CharacterCold? Cold(World world, CharacterId id) =>
         !id.IsNone && world.Characters.TryResolveNext(id, out int slot) ? world.Characters.Cold(slot) : null;

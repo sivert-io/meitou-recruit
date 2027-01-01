@@ -76,7 +76,7 @@ sealed class RecruitUi : IUiExtension
     static IEnumerable<UiCharacterLine> PanelLines(UiCharacterContext context)
     {
         var character = context.Character;
-        if (character is { IsPlayer: true, Imprisoned: false, Animal: false })
+        if (character is { IsPlayer: true, Imprisoned: false, Animal: false } && !Coop.Theirs(character))
         {
             // The Meitou HUD shows this as plain text (a press does nothing there), so the right-click menu sets it too
             bool on = RecruitSystem.PublishedJailers.Contains(character.LastingId.Value);
@@ -176,7 +176,7 @@ sealed class RecruitUi : IUiExtension
 
     static IEnumerable<UiMenuVerb> MenuRows(UiMenuTargetContext context)
     {
-        if (context.Target.Kind != UiMenuTargetKind.Character || context.Target.Character is not { } prisoner) return [];
+        if (context.Target.Kind != UiMenuTargetKind.Character || context.Target.Character is not { } prisoner || Coop.Theirs(prisoner)) return [];
         if (prisoner is { IsPlayer: true, Imprisoned: false, Animal: false }) return PayRows(context, prisoner).Concat(JailerRows(context, prisoner));
         if (!prisoner.Imprisoned || prisoner.IsPlayer || prisoner.Animal || prisoner.Body is { Dead: true }) return [];
         if (Snapshot is not { } snapshot || !InPlayerCage(snapshot, prisoner)) return [];

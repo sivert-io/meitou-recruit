@@ -43,7 +43,7 @@ sealed partial class RecruitSystem
         foreach (var machine in world.Machines.All)
         {
             if (machine is not { Data.IsStorage: true, Closed: false, ShopStock: false, Storage: { } storage }) continue;
-            if (world.Buildings.Find(machine.Site) is not { Complete: true, Destroyed: false } site || site.Owner != world.Player.Faction) continue;
+            if (world.Buildings.Find(machine.Site) is not { Complete: true, Destroyed: false } site || site.Owner != Clan.Faction) continue;
             float d = Flat(from, site.Position);
             if (d > RecruitMod.Settings.JailerRange || !machine.Data.TakesLoot(item.Record, item.Type) || !HasRoom(storage, item)) continue;
             var priority = world.StorageRank(who, machine.Site, StorageUse.Put, item.Record);
@@ -76,7 +76,7 @@ sealed partial class RecruitSystem
     {
         if (world.GameHours - _saidNoStorage < NoFoodEveryHours) return;
         _saidNoStorage = world.GameHours;
-        world.PostAll(message);
+        Clan.Post(world, message);
         Trace("told: no room in storage");
     }
 
@@ -92,8 +92,8 @@ sealed partial class RecruitSystem
             {
                 long cats = (long)(population!.Data.Items.Info(item.Record)?.Value ?? 0) * item.Quantity;
                 if (!theirs.Remove(item)) continue;
-                world.Player.Money += cats;
-                world.PostAll($"{cold.Name} found {cats:N0} cats on {prisoner.Name}.");
+                Clan.Me.Money += cats;
+                Clan.Post(world, $"{cold.Name} found {cats:N0} cats on {prisoner.Name}.");
                 continue;
             }
             if (item.Contents is { Items.Count: > 0 } || !HasRoom(bag, item) || ChestFor(world, jailer, cage, item) is null) continue;
@@ -176,7 +176,7 @@ sealed partial class RecruitSystem
         foreach (var who in _loads.Keys.ToList())
         {
             if (_errands.ContainsKey(who)) continue;
-            if (Cold(world, who) is not { IsPlayer: true, DiedTick: < 0 } cold) _loads.Remove(who);
+            if (Ours(world, who) is not { IsPlayer: true, DiedTick: < 0 } cold) _loads.Remove(who);
             else if (cold is { IsImprisoned: false, InCombat: false, Medical: { Unconscious: false } } && cold.OrderQueue.Front is null && !Resting(cold)) Stash(world, who, cold);
         }
     }
@@ -203,7 +203,7 @@ sealed partial class RecruitSystem
     // For the headless test: dresses prisoners in copies of what's in the player's chests, since the saved ones were looted already
     void DressUp(World world)
     {
-        var gear = world.Machines.All.Where(m => m.Data.IsStorage && world.Buildings.Find(m.Site)?.Owner == world.Player.Faction).SelectMany(m => m.Storage?.Items ?? [])
+        var gear = world.Machines.All.Where(m => m.Data.IsStorage && world.Buildings.Find(m.Site)?.Owner == Clan.Faction).SelectMany(m => m.Storage?.Items ?? [])
             .Where(i => i.Type is Meitou.Data.Fcs.FcsRecordType.Armour or Meitou.Data.Fcs.FcsRecordType.Weapon or Meitou.Data.Fcs.FcsRecordType.Container && !i.IsLocked).ToList();
         foreach (var cage in world.Fixtures.Cages)
         {
@@ -252,7 +252,7 @@ sealed partial class RecruitSystem
         foreach (var (lasting, record, count) in _savedLoads)
         {
             var who = world.LastingIds.Find(new LastingId(lasting));
-            if (Cold(world, who) is not { IsPlayer: true } cold) continue;
+            if (Ours(world, who) is not { IsPlayer: true } cold) continue;
             if (!_loads.TryGetValue(who, out var loads)) loads = [];
             if (Carried(cold).FirstOrDefault(i => i.Record == record && InventoryCommands.IsGridSection(i.Section) && !loads.Exists(l => l.Item == i)) is not { } item) continue;
             loads.Add(new Load(item, count));

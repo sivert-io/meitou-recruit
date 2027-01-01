@@ -1,6 +1,8 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Network;
 
@@ -133,11 +135,48 @@ sealed class RecruitViewCodec : ISnapshotExtraCodec<RecruitView>
         };
     }
 
-    static int Count(BinaryReader reader) =>
+    internal static int Count(BinaryReader reader) =>
         reader.ReadInt32() is >= 0 and <= Most and var n ? n : throw new InvalidDataException("Recruit: a broken list from the server.");
 }
 
-sealed partial class RecruitSystem : ISnapshotSource
+// Everyone's, by clan
+sealed record RecruitViews(List<(int Clan, RecruitView View)> Clans);
+
+sealed class RecruitViewsCodec : ISnapshotExtraCodec<RecruitViews>
+{
+    readonly RecruitViewCodec _one = new();
+
+    public void Write(BinaryWriter writer, RecruitViews all)
+    {
+        writer.Write(all.Clans.Count);
+        foreach (var (clan, view) in all.Clans)
+        {
+            writer.Write(clan);
+            _one.Write(writer, view);
+        }
+    }
+
+    public RecruitViews Read(BinaryReader reader)
+    {
+        var all = new List<(int, RecruitView)>();
+        for (int n = RecruitViewCodec.Count(reader); n > 0; n--) all.Add((reader.ReadInt32(), _one.Read(reader)));
+        return new RecruitViews(all);
+    }
+}
+
+// One simulation side for each clan
+sealed class RecruitClans(Func<RecruitSystem> make) : PerClan<RecruitView>(make), IHealthChangeObserver, IModSaveData, IPausedCommandHandler
+{
+    protected override object Send(List<(int Clan, RecruitView View)> all) => new RecruitViews(all);
+
+    public void HealthChanged(World world, in HealthChange change)
+    {
+        var copy = change;
+        Each(world, brain => ((RecruitSystem)brain).HealthChanged(world, copy));
+    }
+}
+
+sealed partial class RecruitSystem
 {
     const float OfferRange = 500;   // well past where anyone starts a talk
 
@@ -165,8 +204,8 @@ sealed partial class RecruitSystem : ISnapshotSource
         var table = world.Characters;
         var own = new List<Vector3>();
         for (int slot = 0; slot < table.HighWater; slot++)
-            if (table.Cold(slot) is { IsPlayer: true, DiedTick: < 0 }) own.Add(table.Next[slot].Position);
-        int heads = SquadManagement.FactionHeads(world);
+            if (Clan.Ours(world, slot) is { IsPlayer: true, DiedTick: < 0 }) own.Add(table.Next[slot].Position);
+        int heads = SquadManagement.FactionHeads(world, Clan.Me);
         var found = new Dictionary<CharacterId, (long, long)>();
         for (int slot = 0; slot < table.HighWater; slot++)
         {
@@ -177,19 +216,40 @@ sealed partial class RecruitSystem : ISnapshotSource
         _offers = found;
     }
 
-    // On the server and in a game of your own
-    object? ISnapshotSource.Publish(World world) =>
-        new RecruitView(Published, PublishedJailers, PublishedMode, PublishedModes, PublishedRows, PublishedSkeletons, PublishedHired, PublishedPayday, Pay,
-            PublishedAsked, _offers);
+    public RecruitView Shown => new(Published, PublishedJailers, PublishedMode, PublishedModes, PublishedRows, PublishedSkeletons, PublishedHired, PublishedPayday, Pay,
+        PublishedAsked, _offers);
 
-    // On a player's side of a shared game: what the server sent takes the place of what the simulation would have filled in here
-    internal static void Receive(WorldSnapshot snapshot)
+    static readonly RecruitView Empty = new(new Dictionary<ulong, (float, float)>(), new HashSet<ulong>(), PrisonerMode.Break, new Dictionary<ulong, PrisonerMode>(), [],
+        new HashSet<CharacterId>(), new Dictionary<ulong, HiredView>(), Tuple.Create(0.0, 0L), PayMode.Simple, false, new Dictionary<CharacterId, (long, long)>());
+
+    object IClanBrain<RecruitView>.Blank => Empty;
+
+    object IClanBrain<RecruitView>.Screen
     {
-        if (snapshot.Extra<RecruitView>() is not { Settings: { } settings } view || ReferenceEquals(view, _applied)) return;
-        _applied = view;
-        RecruitMod.Now = settings;
+        get => Shown;
+        set => Put((RecruitView)value);
+    }
+
+    static void Put(RecruitView view)
+    {
         (Published, PublishedJailers, PublishedMode, PublishedModes) = (view.Progress, view.Jailers, view.Mode, view.Modes);
         (PublishedRows, PublishedSkeletons, PublishedHired, PublishedPayday) = (view.Rows, view.Skeletons, view.Hired, view.Payday);
         (Pay, PublishedAsked, _offers) = (view.Pay, view.Asked, view.Offers);
+    }
+
+    // On a player's side of a shared game: what the server sent for their clan takes the place of what the simulation would have filled in here
+    static RecruitViews? _from;
+    static int _mine;
+
+    internal static void Receive(WorldSnapshot snapshot)
+    {
+        if (snapshot.Extra<RecruitViews>() is not { } all) return;
+        int mine = snapshot.Viewer.Faction;
+        if (!ReferenceEquals(all, _from) || mine != _mine) Coop.Others = [.. all.Clans.Select(c => c.Clan).Where(c => c != mine)];
+        (_from, _mine) = (all, mine);
+        if (all.Clans.Find(c => c.Clan == mine).View is not { Settings: { } settings } view || ReferenceEquals(view, _applied)) return;
+        _applied = view;
+        RecruitMod.Now = settings;
+        Put(view);
     }
 }

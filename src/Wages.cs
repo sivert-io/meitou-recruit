@@ -146,7 +146,7 @@ sealed partial class RecruitSystem
         var seen = new HashSet<ulong>();
         for (int slot = 0; slot < world.Characters.HighWater; slot++)
         {
-            if (world.Characters.Cold(slot) is not { IsPlayer: true, DiedTick: < 0 } cold || !_hired.TryGetValue(cold.LastingId.Value, out var deal)) continue;
+            if (Clan.Ours(world, slot) is not { IsPlayer: true, DiedTick: < 0 } cold || !_hired.TryGetValue(cold.LastingId.Value, out var deal)) continue;
             if (seen.Add(cold.LastingId.Value)) people.Add((cold.LastingId.Value, world.Characters.IdOf(slot), cold, deal));
         }
         foreach (ulong gone in _hired.Keys.Where(id => !seen.Contains(id)).ToList()) _hired.Remove(gone);   // died, or you sent them away
@@ -170,8 +170,8 @@ sealed partial class RecruitSystem
         foreach (var p in people.Where(p => p.Deal.Settled >= 100).ToList())
         {
             // The last days are still paid for, if there's money for it
-            long last = Math.Min(DueNow(p.Deal, now), Math.Max(0, world.Player.Money));
-            world.Player.Money -= last;
+            long last = Math.Min(DueNow(p.Deal, now), Math.Max(0, Clan.Me.Money));
+            Clan.Me.Money -= last;
             _hired.Remove(p.Id);
             people.Remove(p);
             Say(world, p.Who, "Keep your money. This is my home now.");
@@ -183,7 +183,7 @@ sealed partial class RecruitSystem
         if (!_reminded && now < _payday && _payday - now <= s.RemindDays * Day && cost > 0)
         {
             _reminded = true;
-            string missing = world.Player.Money < cost ? $" You only have {world.Player.Money:N0}." : "";
+            string missing = Clan.Me.Money < cost ? $" You only have {Clan.Me.Money:N0}." : "";
             Tell(world, $"Payday is in {Days(_payday - now)}. {People(people.Count)} will cost {cost:N0} cats.{missing}");
         }
         if (now >= _payday) PayEveryone(world, people, now);
@@ -213,9 +213,9 @@ sealed partial class RecruitSystem
             long due = DueNow(p.Deal, now);
             p.Deal.PaidUntil = Math.Max(p.Deal.PaidUntil, now);
             if (due <= 0) continue;
-            if (!p.Deal.Late && world.Player.Money >= due)
+            if (!p.Deal.Late && Clan.Me.Money >= due)
             {
-                world.Player.Money -= due;
+                Clan.Me.Money -= due;
                 spent += due;
                 paid++;
                 continue;
@@ -241,8 +241,8 @@ sealed partial class RecruitSystem
     {
         foreach (var p in people.Where(p => p.Deal.Late).OrderBy(p => LeavesIn(p.Deal, now)).ThenBy(p => p.Id))
         {
-            if (world.Player.Money < p.Deal.Owed) continue;
-            world.Player.Money -= p.Deal.Owed;
+            if (Clan.Me.Money < p.Deal.Owed) continue;
+            Clan.Me.Money -= p.Deal.Owed;
             Tell(world, $"You paid {p.Cold.Name} the {p.Deal.Owed:N0} cats you owed them.");
             Say(world, p.Who, "About time.");
             (p.Deal.Owed, p.Deal.LateSince, p.Deal.ExtraPatience, p.Deal.AgreedToWait, p.Deal.Warned) = (0, double.NaN, 0, false, false);
@@ -268,11 +268,13 @@ sealed partial class RecruitSystem
             }
             // Nobody walks out while they're knocked out, held by someone or carried. The game also keeps your last person
             if (left > 0 || p.Cold.IsImprisoned || p.Cold.Medical is { Unconscious: true } || Own(world) <= 1) continue;
+            // The order has to come from someone in the clan. And nobody walks out while you're all offline
+            if (world.Players.Seats.FirstOrDefault(seat => seat.Faction == Clan.Me && (seat.Id == 0 || !seat.Away)) is not { } seat) continue;
             _hired.Remove(p.Id);
             _jailers.Remove(p.Id);
             Say(world, p.Who, "That's it. I'm done working for nothing.", onlyWhenFree: false);
             Tell(world, $"{p.Cold.Name} left because you didn't pay them.");
-            world.Commands.Enqueue(new DismissCommand(p.Who) { Tick = world.Tick + 1 });
+            world.Commands.Enqueue(new DismissCommand(p.Who) { Tick = world.Tick + 1, Seat = seat.Id });
         }
     }
 
@@ -280,7 +282,7 @@ sealed partial class RecruitSystem
     {
         int own = 0;
         for (int slot = 0; slot < world.Characters.HighWater; slot++)
-            if (world.Characters.Cold(slot) is { IsPlayer: true, DiedTick: < 0 } cold && !SquadRegistry.IsAnimal(cold)) own++;
+            if (Clan.Ours(world, slot) is { IsPlayer: true, DiedTick: < 0 } cold && !SquadRegistry.IsAnimal(cold)) own++;
         return own;
     }
 
@@ -294,10 +296,10 @@ sealed partial class RecruitSystem
     // The player asks for lower pay, no pay or more time. The answer comes from how settled in they are, so it's never a gamble
     void TalkPay(World world, PayTalkCommand command)
     {
-        if (_pay == PayMode.Simple || Cold(world, command.Who) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false, Medical: not { Unconscious: true } } cold) return;
+        if (_pay == PayMode.Simple || Ours(world, command.Who) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false, Medical: not { Unconscious: true } } cold) return;
         if (!_hired.TryGetValue(cold.LastingId.Value, out var deal)) return;
         double now = world.GameHours;
-        bool asker = command.Asker != command.Who && Cold(world, command.Asker) is { IsPlayer: true, DiedTick: < 0 };
+        bool asker = command.Asker != command.Who && Ours(world, command.Asker) is { IsPlayer: true, DiedTick: < 0 };
 
         string question, answer;
         if (command.Ask == PayAsk.Wait)
@@ -364,9 +366,9 @@ sealed partial class RecruitSystem
 
     void Tell(World world, string message)
     {
-        world.PostAll(message);
+        Clan.Post(world, message);
         Trace($"told: {message}");
-        if (WageTest is not null) File.AppendAllText(Path.Combine(context.Folder, "wages-test.txt"), $"{world.GameHours / Day:0.0} days, {world.Player.Money} cats: {message}{Environment.NewLine}");
+        if (WageTest is not null) File.AppendAllText(Path.Combine(context.Folder, "wages-test.txt"), $"{world.GameHours / Day:0.0} days, {Clan.Me.Money} cats: {message}{Environment.NewLine}");
     }
 
     void PublishWages(double now)
@@ -432,21 +434,21 @@ sealed partial class RecruitSystem
             Tell(world, $"test: loaded as {_pay}, asked {_asked}");
             if (!_asked) SetPayMode(world, WageTestMode switch { "wages" => PayMode.Wages, "simple" => PayMode.Simple, _ => PayMode.Realistic });
             if (_hired.Count > 0) { Tell(world, $"test: loaded {_hired.Count} on a wage"); return; }
-            world.Player.Money = WageTest == "rich" ? 500_000 : 100_000;
+            Clan.Me.Money = WageTest == "rich" ? 500_000 : 100_000;
             var own = new List<(CharacterId Id, CharacterCold Cold)>();
             var others = new List<(CharacterId Id, CharacterCold Cold)>();
             for (int slot = 0; slot < world.Characters.HighWater; slot++)
             {
                 if (world.Characters.Cold(slot) is not { DiedTick: < 0, IsImprisoned: false } cold || SquadRegistry.IsAnimal(cold)) continue;
-                (cold.IsPlayer ? own : others).Add((world.Characters.IdOf(slot), cold));
+                if (Clan.Mine(cold) || !cold.IsPlayer) (cold.IsPlayer ? own : others).Add((world.Characters.IdOf(slot), cold));
             }
             Tell(world, $"test: {own.Count} own, {others.Count} others, room: {(own.Count > 0 && Room(world, own[0].Cold, own[0].Id))}");
             if (own.Count < 4) return;
             foreach (var (id, someone) in others.Take(5))
             {
-                long fee = Rules.Fee(stat => someone.Stats?.Stored(stat) ?? 0, own.Count), had = world.Player.Money;
+                long fee = Rules.Fee(stat => someone.Stats?.Stored(stat) ?? 0, own.Count), had = Clan.Me.Money;
                 Hire(world, new HireCommand(id, own[0].Id, fee) { Tick = world.Tick });
-                Tell(world, $"test: hire {someone.Name} for {fee}: joined {someone.IsPlayer}, spent {had - world.Player.Money}, pay {(_hired.TryGetValue(someone.LastingId.Value, out var got) ? got.Pay : 0)}, own {Own(world)}");
+                Tell(world, $"test: hire {someone.Name} for {fee}: joined {someone.IsPlayer}, spent {had - Clan.Me.Money}, pay {(_hired.TryGetValue(someone.LastingId.Value, out var got) ? got.Pay : 0)}, own {Own(world)}");
                 if (_hired.Count > 0) break;
             }
             float settled = 0;
@@ -458,7 +460,7 @@ sealed partial class RecruitSystem
                 Tell(world, $"test: {cold.Name} gets {pay} a month, settled in {settled}");
                 settled += 40;
             }
-            if (WageTest == "broke") world.Player.Money = 1500;
+            if (WageTest == "broke") Clan.Me.Money = 1500;
         }
         // Realistic, then Wages, back to Realistic and last Simple
         if (WageTestMode == "switch" && world.Tick is 700 or 1400 or 1900)
@@ -482,6 +484,6 @@ sealed partial class RecruitSystem
             }
         }
         // The broke test comes into money late, so one who waited gets paid
-        if (WageTest == "broke" && _hired.Values.Any(d => d is { Late: true, AgreedToWait: true }) && world.Player.Money < 5000) world.Player.Money += 700;
+        if (WageTest == "broke" && _hired.Values.Any(d => d is { Late: true, AgreedToWait: true }) && Clan.Me.Money < 5000) Clan.Me.Money += 700;
     }
 }
